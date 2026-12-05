@@ -15,6 +15,7 @@ const REGISTRATION_RESPONSE = {
   setupCode: SETUP_CODE,
   staffId: '900001',
   mainBranchId: 'branch-1',
+  administratorAlreadyExisted: false,
 }
 
 async function fillCreditUnionStep(user: UserEvent) {
@@ -142,5 +143,28 @@ describe('register credit union', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(REGISTRATION_MESSAGES.backendUnavailable)
     expect(screen.getByRole('heading', { name: 'Review' })).toBeInTheDocument()
+  })
+
+  it('explains when the administrator had already been set up', async () => {
+    seedStaffSession()
+    mockApiRoutes([
+      {
+        method: 'POST',
+        path: CREDIT_UNIONS_PATH,
+        status: 201,
+        body: { ...REGISTRATION_RESPONSE, staffId: null, mainBranchId: null, administratorAlreadyExisted: true },
+      },
+    ])
+    const user = userEvent.setup()
+    renderAppAt('/credit-unions/register')
+
+    await fillCreditUnionStep(user)
+    await fillAdministratorStep(user)
+    await fillMainBranchStep(user)
+    await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
+
+    expect(await screen.findByText(/administrator was already set up/)).toBeInTheDocument()
+    expect(screen.getByText(SETUP_CODE)).toBeInTheDocument()
+    expect(screen.queryByText(/staff ID 900001/)).not.toBeInTheDocument()
   })
 })

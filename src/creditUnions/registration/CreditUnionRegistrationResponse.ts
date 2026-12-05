@@ -5,6 +5,10 @@ import type { CreditUnion } from '../CreditUnion'
 export interface CreditUnionRegistrationResponse {
   readonly creditUnion: CreditUnion
   readonly setupCode: string
-  readonly staffId: string
-  readonly mainBranchId: string
+  // Null when the administrator already existed: their staff ID is only in the SMS they got.
+  readonly staffId: string | null
+  readonly mainBranchId: string | null
+  // True when an earlier attempt had already set up the administrator (its reply was lost).
+  // The credit union is still registered and the setup code is valid.
+  readonly administratorAlreadyExisted: boolean
 }

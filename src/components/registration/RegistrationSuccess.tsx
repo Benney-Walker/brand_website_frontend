@@ -36,10 +36,17 @@ export function RegistrationSuccess({ result, administratorName, onDone }: Regis
       <h2 className={styles.title} tabIndex={-1}>
         {result.creditUnion.name} is registered
       </h2>
-      <p className={styles.text}>
-        {administratorName} is its first administrator, with staff ID <strong>{result.staffId}</strong>. They'll get an
-        SMS with the staff ID and a link to set their password.
-      </p>
+      {result.administratorAlreadyExisted || result.staffId === null ? (
+        <p className={styles.text}>
+          This credit union's administrator was already set up, probably by an earlier attempt. Their staff ID was sent
+          to them by SMS.
+        </p>
+      ) : (
+        <p className={styles.text}>
+          {administratorName} is its first administrator, with staff ID <strong>{result.staffId}</strong>. They'll get
+          an SMS with the staff ID and a link to set their password.
+        </p>
+      )}
 
       <section className={styles.codeCard} aria-labelledby="setup-code-label">
         <p id="setup-code-label" className={styles.codeLabel}>
