@@ -1,0 +1,127 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.heading {
+  font-size: var(--text-h1);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--color-text);
+}
+
+.intro {
+  margin-top: -0.375rem;
+  margin-bottom: 0.5rem;
+  color: var(--color-muted);
+}
+
+.formError {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(180 35 24 / 25%);
+  border-radius: var(--radius-control);
+  background: var(--color-error-surface);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #7d89a8;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  transition: border-color 120ms ease-out;
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--color-muted);
+}
+
+.input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+  border-color: var(--color-royal);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.input:disabled {
+  opacity: 0.7;
+}
+
+.passwordControl {
+  position: relative;
+}
+
+.passwordControl .input {
+  padding-right: 4.5rem;
+}
+
+.revealButton {
+  position: absolute;
+  top: 50%;
+  right: 0.375rem;
+  transform: translateY(-50%);
+  padding: 0.375rem 0.625rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-royal);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.revealButton:hover {
+  background: var(--color-tint);
+}
+
+.fieldError {
+  color: var(--color-error);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.submitButton {
+  margin-top: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--color-royal);
+  color: var(--color-on-brand);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.submitButton:hover:not(:disabled) {
+  background: var(--color-royal-hover);
+}
+
+.submitButton:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}

@@ -1,0 +1,72 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.formSide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  padding: 2rem clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.formSlot {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.help {
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+
+.illustrationSide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2.5rem;
+  overflow: hidden;
+  background: var(--color-background);
+  border-left: 1px solid var(--color-border);
+}
+
+.illustrationFrame {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.tagline {
+  max-width: 30rem;
+  width: 100%;
+  margin: 0 auto;
+  font-size: var(--text-lead);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Below this width the illustration would squeeze the form, so only the form is shown. */
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .illustrationSide {
+    display: none;
+  }
+
+  .formSide {
+    padding: 1.5rem;
+  }
+
+  .formSlot {
+    align-items: flex-start;
+    padding-top: 1rem;
+  }
+}

@@ -1,0 +1,31 @@
+.illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+.link {
+  stroke: var(--color-royal);
+  stroke-opacity: 0.35;
+  stroke-width: 1.5;
+}
+
+.halo {
+  fill: var(--color-royal);
+  fill-opacity: 0.08;
+}
+
+.node {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 1.5;
+}
+
+.dotRoyal {
+  fill: var(--color-royal);
+}
+
+.dotAzure {
+  fill: var(--color-azure);
+}

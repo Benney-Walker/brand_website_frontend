@@ -1,0 +1,79 @@
+/* "Bright brand" palette, agreed with Ben on 2026-12-05. Colours come from the Bynex Labs logo. */
+:root {
+  --color-royal: #0840f3;
+  --color-royal-hover: #0634c7;
+  --color-royal-mid: #0256f5;
+  /* Decoration and gradient only: white text on azure fails contrast (3.3:1). */
+  --color-azure: #008ff8;
+  --brand-gradient: linear-gradient(135deg, #0840f3 0%, #0256f5 45%, #008ff8 100%);
+
+  --color-background: #f5f8ff;
+  --color-surface: #ffffff;
+  --color-text: #0b1b3f;
+  --color-muted: #5a6785;
+  --color-border: #d9e1f2;
+  --color-tint: #e8eeff;
+  --color-on-brand: #ffffff;
+
+  --color-success: #0b6b3a;
+  --color-success-surface: #e3f6ec;
+  --color-error: #b42318;
+  --color-error-surface: #fdecea;
+
+  --font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  /* Major-third scale (1.25) from a 16px base. */
+  --text-small: 0.8rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-h2: 1.563rem;
+  --text-h1: 1.953rem;
+
+  --radius-control: 8px;
+  --focus-ring: 2px solid var(--color-royal);
+
+  color-scheme: light;
+  font-family: var(--font-family);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
