@@ -1,0 +1,69 @@
+.deactivated,
+.syncWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  border-radius: 10px;
+}
+
+.deactivated {
+  background: var(--color-neutral-surface);
+  color: var(--color-text);
+}
+
+.syncWarning {
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
+.bannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  flex: 1 1 22rem;
+}
+
+.bannerTitle {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bannerDetail {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.deactivated .bannerDetail {
+  color: var(--color-muted);
+}
+
+.retryError {
+  margin-top: 0.25rem;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.retryButton {
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #e8c98a;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-warning);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retryButton:hover:not(:disabled) {
+  background: #fffaf0;
+}
+
+.retryButton:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}

@@ -84,7 +84,8 @@ src/
   Bynex hub linked to credit unions. Below 900 px only the form is shown.
 - Font: Plus Jakarta Sans, self-hosted through `@fontsource-variable`.
 - Console uses layout A ("Sidebar and table"); registration uses form style 1 ("Step by step");
-  credit union details use layout B ("Tabs") with action style 1 ("Dialogs", native `<dialog>`).
+  credit union details use layout B ("Tabs") with action style 1 ("Dialogs", native `<dialog>`);
+  activate/deactivate uses option A ("Header button and banner").
 - New pages are designed only after a preview has been chosen.
 
 ## Pages
@@ -94,7 +95,7 @@ src/
 | `/login` | Staff sign-in |
 | `/credit-unions` | Credit unions table: search, contact, status, registered date |
 | `/credit-unions/register` | Four-step registration (credit union, administrator, main branch, review), then the one-time setup code |
-| `/credit-unions/:id` | Details with tabs (`?tab=devices`, `?tab=setup-code`): overview, devices (release), setup code (rotate); Edit dialog |
+| `/credit-unions/:id` | Details with tabs (`?tab=devices`, `?tab=setup-code`): overview, devices (release), setup code (rotate); Edit and Deactivate/Activate dialogs; deactivated banner; "server not updated" warning with Retry |
 | `/credit-unions/:id/administrator` | Three-step administrator setup for older credit unions without one |
 
 Admin calls use `authorizedRequest` from `useAuth()`: it adds the Bearer token, renews an expired

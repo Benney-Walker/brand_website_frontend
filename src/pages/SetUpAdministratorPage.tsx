@@ -80,6 +80,19 @@ export function SetUpAdministratorPage() {
       </div>
     )
   }
+  if (creditUnion.status === 'INACTIVE') {
+    return (
+      <div className={frameStyles.page}>
+        <div className={frameStyles.card}>
+          <h1 className={frameStyles.title}>{creditUnion.name} is deactivated</h1>
+          <p>Activate it before setting up an administrator.</p>
+          <Link to={detailsPath} className={controls.secondaryButton}>
+            Back to {creditUnion.name}
+          </Link>
+        </div>
+      </div>
+    )
+  }
   if (creditUnion.firstAdministratorProvisioned) {
     return (
       <div className={frameStyles.page}>

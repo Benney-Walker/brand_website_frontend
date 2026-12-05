@@ -1,6 +1,7 @@
 import type { AuthorizedRequest } from '../auth/AuthorizedRequest'
 import { API_V1_PATH } from '../config/apiConfig'
 import type { CreditUnion } from './CreditUnion'
+import type { DeactivateCreditUnionRequest } from './DeactivateCreditUnionRequest'
 import type { CreditUnionDetails } from './registration/CreditUnionDetails'
 import type { CreditUnionRegistrationRequest } from './registration/CreditUnionRegistrationRequest'
 import type { CreditUnionRegistrationResponse } from './registration/CreditUnionRegistrationResponse'
@@ -17,6 +18,10 @@ export async function fetchCreditUnions(authorizedRequest: AuthorizedRequest): P
     throw new Error('The credit union list response is not an array')
   }
   return creditUnions as CreditUnion[]
+}
+
+export function fetchCreditUnion(authorizedRequest: AuthorizedRequest, creditUnionId: string): Promise<CreditUnion> {
+  return authorizedRequest<CreditUnion>({ method: 'GET', path: creditUnionPath(creditUnionId) })
 }
 
 export function registerCreditUnion(
@@ -51,6 +56,23 @@ export function provisionFirstAdministrator(
     path: `${creditUnionPath(creditUnionId)}/first-administrator`,
     body: request,
   })
+}
+
+// The reason is optional; leaving it out on a retry keeps the reason already recorded.
+export function deactivateCreditUnion(
+  authorizedRequest: AuthorizedRequest,
+  creditUnionId: string,
+  request: DeactivateCreditUnionRequest,
+): Promise<CreditUnion> {
+  return authorizedRequest<CreditUnion>({
+    method: 'POST',
+    path: `${creditUnionPath(creditUnionId)}/deactivate`,
+    body: request,
+  })
+}
+
+export function activateCreditUnion(authorizedRequest: AuthorizedRequest, creditUnionId: string): Promise<CreditUnion> {
+  return authorizedRequest<CreditUnion>({ method: 'POST', path: `${creditUnionPath(creditUnionId)}/activate` })
 }
 
 function creditUnionPath(creditUnionId: string): string {

@@ -15,6 +15,11 @@ export function makeCreditUnion(overrides: Partial<CreditUnion> = {}): CreditUni
     contactName: 'Ama Serwaa Mensah',
     contactPhone: '0241234567',
     contactEmail: 'ama.mensah@example.com',
+    deactivatedAt: null,
+    deactivatedBy: null,
+    deactivationReason: null,
+    backendStatusSynced: true,
+    backendStatusSyncError: null,
     ...overrides,
   }
 }

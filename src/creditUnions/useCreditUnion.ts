@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ApiError } from '../api/ApiError'
 import { SessionExpiredError } from '../auth/SessionExpiredError'
 import { useAuth } from '../auth/useAuth'
 import type { CreditUnion } from './CreditUnion'
-import { fetchCreditUnions } from './creditUnionApi'
+import { fetchCreditUnion } from './creditUnionApi'
 import { loadErrorMessage } from './loadErrorMessage'
 import type { UseCreditUnionResult } from './UseCreditUnionResult'
 
-// The backend has no single-credit-union endpoint yet, so the list is loaded and searched.
+const HTTP_NOT_FOUND = 404
+
 export function useCreditUnion(creditUnionId: string): UseCreditUnionResult {
   const { authorizedRequest } = useAuth()
   const [creditUnion, setCreditUnion] = useState<CreditUnion | null>(null)
@@ -16,15 +18,16 @@ export function useCreditUnion(creditUnionId: string): UseCreditUnionResult {
 
   useEffect(() => {
     let isCancelled = false
-    fetchCreditUnions(authorizedRequest)
-      .then((creditUnions) => {
+    fetchCreditUnion(authorizedRequest, creditUnionId)
+      .then((loaded) => {
         if (!isCancelled) {
-          setCreditUnion(creditUnions.find((candidate) => candidate.id === creditUnionId) ?? null)
+          setCreditUnion(loaded)
         }
       })
       .catch((error: unknown) => {
         console.warn('Loading the credit union failed', error)
-        if (!isCancelled && !(error instanceof SessionExpiredError)) {
+        // A 404 isn't an error to retry: the page shows "not found" instead.
+        if (!isCancelled && !(error instanceof SessionExpiredError) && !isNotFound(error)) {
           setLoadError(loadErrorMessage(error))
         }
       })
@@ -46,4 +49,8 @@ export function useCreditUnion(creditUnionId: string): UseCreditUnionResult {
 
   const isMissing = !isLoading && loadError === null && creditUnion === null
   return { creditUnion, isLoading, loadError, isMissing, replaceCreditUnion: setCreditUnion, reload }
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === HTTP_NOT_FOUND
 }

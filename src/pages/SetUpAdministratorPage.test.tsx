@@ -20,7 +20,7 @@ describe('set up administrator', () => {
   it('sets up an administrator for an older credit union', async () => {
     seedStaffSession()
     const fetchMock = mockApiRoutes([
-      { method: 'GET', path: '/api/v1/admin/credit-unions', status: 200, body: [WITHOUT_ADMINISTRATOR] },
+      { method: 'GET', path: '/api/v1/admin/credit-unions/cu-tarkwa', status: 200, body: WITHOUT_ADMINISTRATOR },
       { method: 'GET', path: '/api/v1/admin/credit-unions/cu-tarkwa/devices', status: 200, body: [] },
       {
         method: 'POST',
@@ -68,9 +68,24 @@ describe('set up administrator', () => {
 
   it('does not offer the form when an administrator already exists', async () => {
     seedStaffSession()
-    mockApiRoutes([{ method: 'GET', path: '/api/v1/admin/credit-unions', status: 200, body: [makeCreditUnion()] }])
+    mockApiRoutes([{ method: 'GET', path: '/api/v1/admin/credit-unions/cu-tarkwa', status: 200, body: makeCreditUnion() }])
     renderAppAt('/credit-unions/cu-tarkwa/administrator')
 
     expect(await screen.findByRole('heading', { name: 'Tarkwa Credit Union already has an administrator' })).toBeInTheDocument()
+  })
+
+  it('refuses to set up an administrator for a deactivated credit union', async () => {
+    seedStaffSession()
+    mockApiRoutes([
+      {
+        method: 'GET',
+        path: '/api/v1/admin/credit-unions/cu-tarkwa',
+        status: 200,
+        body: { ...WITHOUT_ADMINISTRATOR, status: 'INACTIVE' },
+      },
+    ])
+    renderAppAt('/credit-unions/cu-tarkwa/administrator')
+
+    expect(await screen.findByRole('heading', { name: 'Tarkwa Credit Union is deactivated' })).toBeInTheDocument()
   })
 })

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { ActivateCreditUnionDialog } from '../components/details/ActivateCreditUnionDialog'
 import { CreditUnionTabs } from '../components/details/CreditUnionTabs'
+import { DeactivateCreditUnionDialog } from '../components/details/DeactivateCreditUnionDialog'
+import { DeactivatedBanner } from '../components/details/DeactivatedBanner'
 import type { DetailTabKey } from '../components/details/DetailTabKey'
 import { DEFAULT_DETAIL_TAB, panelElementId, parseDetailTab, tabElementId } from '../components/details/detailTabs'
 import { DevicesTab } from '../components/details/DevicesTab'
@@ -10,10 +13,13 @@ import { OverviewTab } from '../components/details/OverviewTab'
 import { ReleaseDeviceDialog } from '../components/details/ReleaseDeviceDialog'
 import { RotateSetupCodeDialog } from '../components/details/RotateSetupCodeDialog'
 import { SetupCodeTab } from '../components/details/SetupCodeTab'
+import { StatusSyncWarning } from '../components/details/StatusSyncWarning'
 import { StatusBadge } from '../components/StatusBadge'
 import { describeCreditUnionStatus } from '../creditUnions/describeCreditUnionStatus'
 import { formatDate } from '../creditUnions/formatDate'
+import type { CreditUnion } from '../creditUnions/CreditUnion'
 import { useCreditUnion } from '../creditUnions/useCreditUnion'
+import { useStatusSyncRetry } from '../creditUnions/useStatusSyncRetry'
 import type { Device } from '../devices/Device'
 import { useDevices } from '../devices/useDevices'
 import { ROUTE_PATHS } from '../routes/routePaths'
@@ -33,6 +39,7 @@ export function CreditUnionDetailsPage() {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
   const [deviceToRelease, setDeviceToRelease] = useState<Device | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const statusSync = useStatusSyncRetry(creditUnion, replaceCreditUnion)
 
   const selectTab = (tab: DetailTabKey) => {
     const nextParams = new URLSearchParams(searchParams)
@@ -47,7 +54,13 @@ export function CreditUnionDetailsPage() {
   const handleDeviceReleased = (device: Device) => {
     devicesState.replaceDevice(device)
     setDeviceToRelease(null)
-    setNotice('Device released. The app will show the setup screen the next time it starts.')
+    setNotice('Device released. Its app shows the setup screen within about 30 minutes, or when it next starts.')
+  }
+
+  const handleStatusChanged = (updated: CreditUnion) => {
+    replaceCreditUnion(updated)
+    setOpenDialog(null)
+    setNotice(updated.status === 'INACTIVE' ? `${updated.name} deactivated.` : `${updated.name} activated.`)
   }
 
   if (isLoading) {
@@ -93,10 +106,29 @@ export function CreditUnionDetailsPage() {
             {creditUnion.backendBaseUrl} · Registered {formatDate(creditUnion.createdAt)}
           </p>
         </div>
-        <button type="button" className={controls.secondaryButton} onClick={() => setOpenDialog('edit')}>
-          Edit
-        </button>
+        <div className={styles.headerActions}>
+          <button type="button" className={controls.secondaryButton} onClick={() => setOpenDialog('edit')}>
+            Edit
+          </button>
+          {creditUnion.status === 'ACTIVE' && (
+            <button type="button" className={controls.dangerOutlineButton} onClick={() => setOpenDialog('deactivate')}>
+              Deactivate
+            </button>
+          )}
+        </div>
       </header>
+
+      {creditUnion.status === 'INACTIVE' && (
+        <DeactivatedBanner creditUnion={creditUnion} onActivate={() => setOpenDialog('activate')} />
+      )}
+      {!creditUnion.backendStatusSynced && (
+        <StatusSyncWarning
+          creditUnion={creditUnion}
+          isRetrying={statusSync.isRetrying}
+          retryError={statusSync.retryError}
+          onRetry={statusSync.retry}
+        />
+      )}
 
       <p className={styles.notice} role="status">
         {notice}
@@ -138,6 +170,20 @@ export function CreditUnionDetailsPage() {
             replaceCreditUnion(rotated)
             setNotice('New setup code issued. The old code no longer works for new setups.')
           }}
+        />
+      )}
+      {openDialog === 'deactivate' && (
+        <DeactivateCreditUnionDialog
+          creditUnion={creditUnion}
+          onClose={() => setOpenDialog(null)}
+          onDeactivated={handleStatusChanged}
+        />
+      )}
+      {openDialog === 'activate' && (
+        <ActivateCreditUnionDialog
+          creditUnion={creditUnion}
+          onClose={() => setOpenDialog(null)}
+          onActivated={handleStatusChanged}
         />
       )}
       {deviceToRelease !== null && (

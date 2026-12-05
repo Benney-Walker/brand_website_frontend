@@ -34,8 +34,8 @@ export function ReleaseDeviceDialog({ device, creditUnionName, onClose, onReleas
       <div className={styles.body}>
         <p className={styles.text}>
           {platformLabel(device.platform)} device <strong>{shortenDeviceId(device.deviceId)}</strong> will be
-          disconnected from {creditUnionName}. The app shows the setup screen the next time it starts, and it can then
-          be set up for any credit union.
+          disconnected from {creditUnionName}. Its app shows the setup screen within about 30 minutes, or when it next
+          starts, and can then be set up for any credit union.
         </p>
         {errorMessage !== null && (
           <p className={styles.formMessage} role="alert">

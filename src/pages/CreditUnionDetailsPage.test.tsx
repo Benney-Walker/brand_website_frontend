@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { REGISTRATION_MESSAGES } from '../creditUnions/registration/mapRegistrationError'
+import { STILL_NOT_UPDATED_MESSAGE } from '../creditUnions/useStatusSyncRetry'
 import { makeCreditUnion } from '../test/makeCreditUnion'
 import { makeDevice } from '../test/makeDevice'
 import { mockApiRoutes } from '../test/mockApiRoutes'
@@ -10,6 +11,7 @@ import { renderAppAt } from '../test/renderAppAt'
 import { seedStaffSession } from '../test/seedStaffSession'
 
 const LIST_PATH = '/api/v1/admin/credit-unions'
+const ONE_PATH = '/api/v1/admin/credit-unions/cu-tarkwa'
 const DEVICES_PATH = '/api/v1/admin/credit-unions/cu-tarkwa/devices'
 const DETAILS_URL = '/credit-unions/cu-tarkwa'
 const TARKWA = makeCreditUnion()
@@ -25,11 +27,12 @@ const DEVICES = [
   }),
 ]
 
-function openDetails(extraRoutes: MockRoute[] = [], url = DETAILS_URL) {
+function openDetails(extraRoutes: MockRoute[] = [], url = DETAILS_URL, creditUnion = TARKWA) {
   seedStaffSession()
   const fetchMock = mockApiRoutes([
     ...extraRoutes,
-    { method: 'GET', path: LIST_PATH, status: 200, body: [TARKWA] },
+    { method: 'GET', path: LIST_PATH, status: 200, body: [creditUnion] },
+    { method: 'GET', path: ONE_PATH, status: 200, body: creditUnion },
     { method: 'GET', path: DEVICES_PATH, status: 200, body: DEVICES },
   ])
   renderAppAt(url)
@@ -167,5 +170,99 @@ describe('credit union details', () => {
     openDetails([], '/credit-unions/unknown-id')
 
     expect(await screen.findByRole('heading', { name: 'Credit union not found' })).toBeInTheDocument()
+  })
+
+  it('deactivates with a reason and shows the banner', async () => {
+    const deactivated = makeCreditUnion({
+      status: 'INACTIVE',
+      deactivatedAt: '2026-12-05T14:00:00Z',
+      deactivatedBy: 'kofi@bynexlabs.com',
+      deactivationReason: 'Unpaid invoice',
+    })
+    const fetchMock = openDetails([{ method: 'POST', path: `${ONE_PATH}/deactivate`, status: 200, body: deactivated }])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    const dialog = screen.getByRole('dialog', { name: 'Deactivate Tarkwa Credit Union?' })
+    await user.type(within(dialog).getByLabelText('Reason', { exact: false }), '  Unpaid invoice ')
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
+
+    expect(await screen.findByText('Deactivated on 5 Dec 2026 by kofi@bynexlabs.com')).toBeInTheDocument()
+    expect(screen.getByText('Reason: Unpaid invoice')).toBeInTheDocument()
+    expect(screen.getByText('Tarkwa Credit Union deactivated.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    const call = fetchMock.mock.calls.find((candidate) => String(candidate[0]).endsWith('/deactivate'))
+    expect(JSON.parse(((call as unknown[])[1] as RequestInit).body as string)).toEqual({ reason: 'Unpaid invoice' })
+  })
+
+  it('sends no reason when it is left empty', async () => {
+    const fetchMock = openDetails([
+      { method: 'POST', path: `${ONE_PATH}/deactivate`, status: 200, body: makeCreditUnion({ status: 'INACTIVE' }) },
+    ])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+
+    expect(await screen.findByText('No reason was given.')).toBeInTheDocument()
+    const call = fetchMock.mock.calls.find((candidate) => String(candidate[0]).endsWith('/deactivate'))
+    expect(JSON.parse(((call as unknown[])[1] as RequestInit).body as string)).toEqual({})
+  })
+
+  it('warns when the credit union server was not updated, and retries', async () => {
+    const notSynced = makeCreditUnion({
+      status: 'INACTIVE',
+      backendStatusSynced: false,
+      backendStatusSyncError: "The credit union's server doesn't support status updates yet",
+    })
+    let retries = 0
+    const synced = makeCreditUnion({ status: 'INACTIVE' })
+    openDetails(
+      [
+        {
+          method: 'POST',
+          path: `${ONE_PATH}/deactivate`,
+          status: 200,
+          get body() {
+            retries += 1
+            return retries === 1 ? notSynced : synced
+          },
+        },
+      ],
+      DETAILS_URL,
+      notSynced,
+    )
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Tarkwa Credit Union’s own server hasn’t been updated.')).toBeInTheDocument()
+    expect(screen.getByText(/It isn’t blocking its staff yet/)).toBeInTheDocument()
+    expect(screen.getByText(/doesn't support status updates yet/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText(STILL_NOT_UPDATED_MESSAGE)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Up to date')).toBeInTheDocument()
+    expect(screen.queryByText('Tarkwa Credit Union’s own server hasn’t been updated.')).not.toBeInTheDocument()
+  })
+
+  it('activates a deactivated credit union', async () => {
+    const deactivated = makeCreditUnion({ status: 'INACTIVE', deactivatedAt: '2026-12-05T14:00:00Z' })
+    openDetails([{ method: 'POST', path: `${ONE_PATH}/activate`, status: 200, body: TARKWA }], DETAILS_URL, deactivated)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Activate' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Activate Tarkwa Credit Union?' })).getByRole('button', { name: 'Activate' }))
+
+    expect(await screen.findByText('Tarkwa Credit Union activated.')).toBeInTheDocument()
+    expect(screen.queryByText(/Deactivated on/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
+  })
+
+  it('hides administrator setup while deactivated', async () => {
+    openDetails([], DETAILS_URL, makeCreditUnion({ status: 'INACTIVE', firstAdministratorProvisioned: false }))
+
+    expect(await screen.findByText(/Activate it first, then set one up/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Set up administrator' })).not.toBeInTheDocument()
   })
 })

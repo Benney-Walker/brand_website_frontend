@@ -21,12 +21,13 @@ export function OverviewTab({ creditUnion }: OverviewTabProps) {
           </DetailItem>
           <DetailItem label="Registered">{formatDate(creditUnion.createdAt)}</DetailItem>
           <DetailItem label="Last updated">{formatDate(creditUnion.updatedAt)}</DetailItem>
+          <DetailItem label="Its own server">{creditUnion.backendStatusSynced ? 'Up to date' : 'Not updated yet'}</DetailItem>
         </dl>
       </section>
       {creditUnion.firstAdministratorProvisioned ? (
         <AdministratorCard creditUnion={creditUnion} />
       ) : (
-        <MissingAdministratorCard creditUnionId={creditUnion.id} />
+        <MissingAdministratorCard creditUnionId={creditUnion.id} isInactive={creditUnion.status === 'INACTIVE'} />
       )}
     </div>
   )

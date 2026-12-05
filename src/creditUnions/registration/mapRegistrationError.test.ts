@@ -51,6 +51,7 @@ describe('mapRegistrationError', () => {
     ['CREDIT_UNION_BACKEND_REJECTED_KEY', 502, REGISTRATION_MESSAGES.keyRejected],
     ['CREDIT_UNION_PROVISIONING_DISABLED', 502, REGISTRATION_MESSAGES.provisioningDisabled],
     ['PROVISIONING_NOT_CONFIGURED', 503, REGISTRATION_MESSAGES.notConfigured],
+    ['CREDIT_UNION_INACTIVE', 403, REGISTRATION_MESSAGES.creditUnionInactive],
   ])('explains %s', (code, status, message) => {
     expect(mapRegistrationError(new ApiError(status, { code })).formMessage).toBe(message)
   })

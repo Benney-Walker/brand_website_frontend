@@ -39,3 +39,24 @@
 .secondaryButton:hover:not(:disabled) {
   background: var(--color-tint);
 }
+
+/* For actions that block people, such as deactivating a credit union. */
+.dangerOutlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid #f1c3bf;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-error);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.dangerOutlineButton:hover {
+  background: var(--color-error-surface);
+}
