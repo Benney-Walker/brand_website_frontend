@@ -1,0 +1,25 @@
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkboxLabel input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-royal);
+}
+
+.savedError {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-error);
+}

@@ -7,6 +7,7 @@ import { EMPTY_REGISTRATION_VALUES } from './registrationSteps'
 
 const HTTP_BAD_REQUEST = 400
 const HTTP_FORBIDDEN = 403
+const HTTP_NOT_FOUND = 404
 const HTTP_CONFLICT = 409
 
 export const REGISTRATION_MESSAGES = {
@@ -20,6 +21,8 @@ export const REGISTRATION_MESSAGES = {
   backendUnavailable: 'Couldn’t reach the credit union’s server, so nothing was saved. Try again later.',
   notConfigured: 'Registration isn’t set up on the Bynex Labs server yet. Contact the developer.',
   forbidden: 'Your account doesn’t have staff access.',
+  notFound: 'This credit union no longer exists. Go back to the list to see the latest.',
+  alreadyHasAdministrator: 'This credit union already has an administrator. Reload the page to see it.',
   unreachable: 'Can’t reach the Bynex Labs server. Check your connection and try again.',
   invalidInput: 'Some details weren’t accepted. Check the highlighted fields.',
   unknown: 'Registration didn’t go through, and nothing was saved. Try again.',
@@ -38,6 +41,7 @@ const FORM_MESSAGES_BY_CODE: Readonly<Record<string, string>> = {
   CREDIT_UNION_PROVISIONING_DISABLED: REGISTRATION_MESSAGES.provisioningDisabled,
   CREDIT_UNION_BACKEND_UNAVAILABLE: REGISTRATION_MESSAGES.backendUnavailable,
   PROVISIONING_NOT_CONFIGURED: REGISTRATION_MESSAGES.notConfigured,
+  FIRST_ADMIN_ALREADY_PROVISIONED: REGISTRATION_MESSAGES.alreadyHasAdministrator,
 }
 
 // Codes whose message comes from the credit union's own server and explains what to change.
@@ -76,6 +80,9 @@ function mapByStatus(error: ApiError): RegistrationFailure {
   }
   if (error.status === HTTP_FORBIDDEN) {
     return formFailure(REGISTRATION_MESSAGES.forbidden)
+  }
+  if (error.status === HTTP_NOT_FOUND) {
+    return formFailure(REGISTRATION_MESSAGES.notFound)
   }
   return formFailure(REGISTRATION_MESSAGES.unknown)
 }

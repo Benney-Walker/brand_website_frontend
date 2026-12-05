@@ -32,7 +32,14 @@
 
 .name {
   display: block;
+  color: var(--color-text);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.name:hover {
+  color: var(--color-royal);
+  text-decoration: underline;
 }
 
 .secondary {

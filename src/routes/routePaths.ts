@@ -3,4 +3,6 @@ export const ROUTE_PATHS = {
   login: '/login',
   creditUnions: '/credit-unions',
   registerCreditUnion: '/credit-unions/register',
+  creditUnionDetails: '/credit-unions/:creditUnionId',
+  setUpAdministrator: '/credit-unions/:creditUnionId/administrator',
 } as const

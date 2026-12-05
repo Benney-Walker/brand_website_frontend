@@ -1,8 +1,12 @@
 import type { AuthorizedRequest } from '../auth/AuthorizedRequest'
 import { API_V1_PATH } from '../config/apiConfig'
 import type { CreditUnion } from './CreditUnion'
+import type { CreditUnionDetails } from './registration/CreditUnionDetails'
 import type { CreditUnionRegistrationRequest } from './registration/CreditUnionRegistrationRequest'
 import type { CreditUnionRegistrationResponse } from './registration/CreditUnionRegistrationResponse'
+import type { FirstAdministratorRequest } from './registration/FirstAdministratorRequest'
+import type { FirstAdministratorResponse } from './registration/FirstAdministratorResponse'
+import type { SetupCodeRotation } from './SetupCodeRotation'
 
 const CREDIT_UNIONS_PATH = `${API_V1_PATH}/admin/credit-unions`
 
@@ -20,4 +24,35 @@ export function registerCreditUnion(
   request: CreditUnionRegistrationRequest,
 ): Promise<CreditUnionRegistrationResponse> {
   return authorizedRequest<CreditUnionRegistrationResponse>({ method: 'POST', path: CREDIT_UNIONS_PATH, body: request })
+}
+
+export function updateCreditUnion(
+  authorizedRequest: AuthorizedRequest,
+  creditUnionId: string,
+  details: CreditUnionDetails,
+): Promise<CreditUnion> {
+  return authorizedRequest<CreditUnion>({ method: 'PUT', path: creditUnionPath(creditUnionId), body: details })
+}
+
+export function rotateSetupCode(authorizedRequest: AuthorizedRequest, creditUnionId: string): Promise<SetupCodeRotation> {
+  return authorizedRequest<SetupCodeRotation>({
+    method: 'POST',
+    path: `${creditUnionPath(creditUnionId)}/setup-code/rotate`,
+  })
+}
+
+export function provisionFirstAdministrator(
+  authorizedRequest: AuthorizedRequest,
+  creditUnionId: string,
+  request: FirstAdministratorRequest,
+): Promise<FirstAdministratorResponse> {
+  return authorizedRequest<FirstAdministratorResponse>({
+    method: 'POST',
+    path: `${creditUnionPath(creditUnionId)}/first-administrator`,
+    body: request,
+  })
+}
+
+function creditUnionPath(creditUnionId: string): string {
+  return `${CREDIT_UNIONS_PATH}/${encodeURIComponent(creditUnionId)}`
 }

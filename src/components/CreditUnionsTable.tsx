@@ -1,5 +1,7 @@
+import { Link } from 'react-router'
 import { describeCreditUnionStatus } from '../creditUnions/describeCreditUnionStatus'
 import { formatDate } from '../creditUnions/formatDate'
+import { creditUnionDetailsPath } from '../routes/creditUnionPaths'
 import type { CreditUnionsTableProps } from './CreditUnionsTableProps'
 import { StatusBadge } from './StatusBadge'
 import styles from './CreditUnionsTable.module.css'
@@ -20,7 +22,9 @@ export function CreditUnionsTable({ creditUnions }: CreditUnionsTableProps) {
           {creditUnions.map((creditUnion) => (
             <tr key={creditUnion.id}>
               <td>
-                <span className={styles.name}>{creditUnion.name}</span>
+                <Link to={creditUnionDetailsPath(creditUnion.id)} className={styles.name}>
+                  {creditUnion.name}
+                </Link>
                 <span className={styles.secondary}>{creditUnion.backendBaseUrl}</span>
               </td>
               <td>

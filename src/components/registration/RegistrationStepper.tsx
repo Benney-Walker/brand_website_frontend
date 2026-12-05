@@ -1,11 +1,10 @@
-import { REGISTRATION_STEPS } from '../../creditUnions/registration/registrationSteps'
 import type { RegistrationStepperProps } from './RegistrationStepperProps'
 import styles from './RegistrationStepper.module.css'
 
-export function RegistrationStepper({ currentStepIndex }: RegistrationStepperProps) {
+export function RegistrationStepper({ steps, currentStepIndex }: RegistrationStepperProps) {
   return (
-    <ol className={styles.stepper} aria-label="Registration steps">
-      {REGISTRATION_STEPS.map((step, index) => (
+    <ol className={styles.stepper} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Steps">
+      {steps.map((step, index) => (
         <li
           key={step.title}
           className={stepClassName(index, currentStepIndex)}
