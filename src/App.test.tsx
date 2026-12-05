@@ -1,41 +1,15 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { App } from './App'
-import { AuthProvider } from './auth/AuthProvider'
 import { LOGIN_MESSAGES } from './auth/loginErrorMessage'
-import { saveSession } from './auth/sessionStorageStore'
 import { LOGIN_FORM_MESSAGES } from './components/validateLoginForm'
-import { makeAccessToken } from './test/makeAccessToken'
-import { mockFetchResponse } from './test/mockFetchResponse'
+import { mockApiRoutes } from './test/mockApiRoutes'
+import { renderAppAt } from './test/renderAppAt'
+import { seedStaffSession } from './test/seedStaffSession'
+import { STAFF_EMAIL, staffTokens } from './test/staffTokens'
 
-const STAFF_EMAIL = 'kofi@bynexlabs.com'
-const FIFTEEN_MINUTES_SECONDS = 900
-const MILLIS_PER_SECOND = 1000
-
-function futureExpirySeconds(): number {
-  return Math.floor(Date.now() / MILLIS_PER_SECOND) + FIFTEEN_MINUTES_SECONDS
-}
-
-function tokensFor(roles: string[]) {
-  return {
-    accessToken: makeAccessToken({ sub: STAFF_EMAIL, roles, exp: futureExpirySeconds() }),
-    refreshToken: 'refresh-token',
-    tokenType: 'Bearer',
-    accessTokenExpiresInSeconds: FIFTEEN_MINUTES_SECONDS,
-  }
-}
-
-function renderAppAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </MemoryRouter>,
-  )
-}
+const LOGIN_PATH = '/api/v1/auth/login'
+const CREDIT_UNIONS_PATH = '/api/v1/admin/credit-unions'
 
 async function submitCredentials(email: string, password: string) {
   const user = userEvent.setup()
@@ -51,13 +25,16 @@ describe('staff sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in to the staff console' })).toBeInTheDocument()
   })
 
-  it('signs a staff member in and shows the console', async () => {
-    const fetchMock = mockFetchResponse(200, tokensFor(['ROLE_ADMIN']))
+  it('signs a staff member in and opens the credit unions page', async () => {
+    const fetchMock = mockApiRoutes([
+      { method: 'POST', path: LOGIN_PATH, status: 200, body: staffTokens() },
+      { method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: [] },
+    ])
     renderAppAt('/login')
 
     await submitCredentials(` ${STAFF_EMAIL} `, 'correct horse')
 
-    expect(await screen.findByRole('heading', { name: "You're signed in" })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Credit unions' })).toBeInTheDocument()
     expect(screen.getByText(STAFF_EMAIL)).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:8080/api/v1/auth/login',
@@ -66,7 +43,7 @@ describe('staff sign-in', () => {
   })
 
   it('shows a clear message for a wrong password', async () => {
-    mockFetchResponse(401, { status: 401, message: 'Invalid email or password' })
+    mockApiRoutes([{ method: 'POST', path: LOGIN_PATH, status: 401, body: { status: 401, message: 'Invalid email or password' } }])
     renderAppAt('/login')
 
     await submitCredentials(STAFF_EMAIL, 'wrong')
@@ -75,7 +52,7 @@ describe('staff sign-in', () => {
   })
 
   it('refuses a client account and stores nothing', async () => {
-    mockFetchResponse(200, tokensFor(['ROLE_CLIENT']))
+    mockApiRoutes([{ method: 'POST', path: LOGIN_PATH, status: 200, body: staffTokens(['ROLE_CLIENT']) }])
     renderAppAt('/login')
 
     await submitCredentials(STAFF_EMAIL, 'correct horse')
@@ -85,7 +62,7 @@ describe('staff sign-in', () => {
   })
 
   it('checks the fields before calling the server', async () => {
-    const fetchMock = mockFetchResponse(200, tokensFor(['ROLE_ADMIN']))
+    const fetchMock = mockApiRoutes([])
     const user = userEvent.setup()
     renderAppAt('/login')
 
@@ -98,12 +75,8 @@ describe('staff sign-in', () => {
   })
 
   it('keeps a staff member signed in across a reload and signs them out on request', async () => {
-    saveSession({
-      email: STAFF_EMAIL,
-      accessToken: 'stored-access',
-      refreshToken: 'stored-refresh',
-      accessTokenExpiresAtMs: futureExpirySeconds() * MILLIS_PER_SECOND,
-    })
+    seedStaffSession()
+    mockApiRoutes([{ method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: [] }])
     const user = userEvent.setup()
     renderAppAt('/')
 

@@ -1,0 +1,41 @@
+/* Buttons shared across the console, so every page keeps the same weight and spacing. */
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--radius-control);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.primaryButton {
+  border: none;
+  background: var(--color-royal);
+  color: var(--color-on-brand);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--color-royal-hover);
+}
+
+.primaryButton:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.secondaryButton {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-royal);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: var(--color-tint);
+}

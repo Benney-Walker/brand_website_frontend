@@ -1,23 +1,39 @@
 import { API_BASE_URL } from '../config/apiConfig'
 import { ApiError } from './ApiError'
 import type { ApiErrorBody } from './ApiErrorBody'
+import type { JsonRequest } from './JsonRequest'
 import { NetworkError } from './NetworkError'
 
-const JSON_HEADERS: Readonly<Record<string, string>> = {
-  'Content-Type': 'application/json',
-  Accept: 'application/json',
-}
+const HTTP_NO_CONTENT = 204
 
-export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
-  const response = await sendRequest(path, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify(body),
+export async function requestJson<TResponse>(request: JsonRequest): Promise<TResponse> {
+  const response = await sendRequest(request.path, {
+    method: request.method,
+    headers: buildHeaders(request),
+    body: request.body === undefined ? undefined : JSON.stringify(request.body),
   })
   if (!response.ok) {
     throw new ApiError(response.status, await readErrorBody(response))
   }
+  if (response.status === HTTP_NO_CONTENT) {
+    return undefined as TResponse
+  }
   return (await response.json()) as TResponse
+}
+
+export function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+  return requestJson<TResponse>({ method: 'POST', path, body })
+}
+
+function buildHeaders(request: JsonRequest): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (request.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  if (request.accessToken !== undefined) {
+    headers.Authorization = `Bearer ${request.accessToken}`
+  }
+  return headers
 }
 
 async function sendRequest(path: string, init: RequestInit): Promise<Response> {

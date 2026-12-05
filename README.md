@@ -63,7 +63,9 @@ src/
   api/          HTTP client and error types shared by every API call
   auth/         Sign-in, session storage, token reading, AuthProvider and useAuth
   assets/       Brand logo (colour and white versions)
-  components/   UI pieces (login form, brand logo, network illustration)
+  components/   UI pieces (login form, brand logo, network illustration, table, registration steps)
+  console/      The signed-in layout (sidebar)
+  creditUnions/ Credit union types, API calls, status, search and registration rules
   config/       Build-time configuration
   pages/        One component per route
   routes/       Route paths and the staff-only route guard
@@ -80,7 +82,20 @@ src/
 - Login uses layout C ("Network illustration"): the form on the left, and on the right the
   Bynex hub linked to credit unions. Below 900 px only the form is shown.
 - Font: Plus Jakarta Sans, self-hosted through `@fontsource-variable`.
+- Console uses layout A ("Sidebar and table"); registration uses form style 1 ("Step by step").
 - New pages are designed only after a preview has been chosen.
+
+## Pages
+
+| Path | Page |
+|---|---|
+| `/login` | Staff sign-in |
+| `/credit-unions` | Credit unions table: search, contact, status, registered date |
+| `/credit-unions/register` | Four-step registration (credit union, administrator, main branch, review), then the one-time setup code |
+
+Admin calls use `authorizedRequest` from `useAuth()`: it adds the Bearer token, renews an expired
+token, retries once after a 401 and signs the user out if renewal fails. The admin API contract is
+documented in the backend repo (and in the project's `claude/backend.md`).
 
 ## Code rules
 

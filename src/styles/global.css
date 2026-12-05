@@ -19,6 +19,11 @@
   --color-success-surface: #e3f6ec;
   --color-error: #b42318;
   --color-error-surface: #fdecea;
+  /* Status only: credit unions still waiting for an administrator, and inactive ones. */
+  --color-warning: #7a4b00;
+  --color-warning-surface: #fff4dc;
+  --color-neutral: #4a5670;
+  --color-neutral-surface: #eef1f6;
 
   --font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 

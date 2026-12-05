@@ -1,4 +1,6 @@
 export const ROUTE_PATHS = {
-  dashboard: '/',
+  home: '/',
   login: '/login',
+  creditUnions: '/credit-unions',
+  registerCreditUnion: '/credit-unions/register',
 } as const

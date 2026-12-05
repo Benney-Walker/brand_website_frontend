@@ -1,0 +1,76 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.backLink {
+  align-self: stretch;
+  max-width: 44rem;
+  width: 100%;
+  margin: 0 auto;
+  color: var(--color-royal);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 44rem;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.title {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.stepTitle {
+  font-size: var(--text-lead);
+  font-weight: 700;
+}
+
+.stepTitle:focus {
+  outline: none;
+}
+
+.formMessage {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(180 35 24 / 25%);
+  border-radius: var(--radius-control);
+  background: var(--color-error-surface);
+  color: var(--color-error);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.waitNote {
+  margin-top: -0.25rem;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+  text-align: right;
+}
