@@ -8,9 +8,7 @@ const EXPIRY_SAFETY_MARGIN_MS = 30_000
 
 export function createStaffSession(tokens: AuthTokensResponse): AuthSession {
   const claims = readAccessTokenClaims(tokens.accessToken)
-  if (!hasAdminRole(claims)) {
-    throw new NotStaffAccountError()
-  }
+
   return {
     email: claims.sub,
     accessToken: tokens.accessToken,
