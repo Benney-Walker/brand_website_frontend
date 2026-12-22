@@ -6,29 +6,36 @@ import { mapRegistrationError, REGISTRATION_MESSAGES } from './mapRegistrationEr
 import { ADMINISTRATOR_STEP_INDEX, CREDIT_UNION_STEP_INDEX, REGISTRATION_STEPS, REVIEW_STEP_INDEX } from './registrationSteps'
 
 describe('mapRegistrationError', () => {
-  it('puts a taken name on the name field', () => {
+  it('puts a taken name on the name field once the backend sends specific codes', () => {
     const failure = mapRegistrationError(new ApiError(409, { code: 'CREDIT_UNION_NAME_TAKEN', message: 'taken' }))
 
-    expect(failure.fieldErrors).toEqual({ 'creditUnion.name': REGISTRATION_MESSAGES.nameTaken })
+    expect(failure.fieldErrors).toEqual({ 'creditUnion.unionName': REGISTRATION_MESSAGES.nameTaken })
     expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(CREDIT_UNION_STEP_INDEX)
   })
 
-  it('puts a taken server address on the URL field', () => {
-    const failure = mapRegistrationError(new ApiError(409, { code: 'BACKEND_URL_TAKEN' }))
+  it('shows the server’s sentence for a conflict while the code is the status name', () => {
+    const failure = mapRegistrationError(
+      new ApiError(409, { code: 'CONFLICT', message: 'A credit union named TARKWA CREDIT UNION already exists' }),
+    )
 
-    expect(failure.fieldErrors['creditUnion.backendBaseUrl']).toBe(REGISTRATION_MESSAGES.urlTaken)
+    expect(failure.formMessage).toBe('A credit union named TARKWA CREDIT UNION already exists')
+    expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(REVIEW_STEP_INDEX)
   })
 
   it('maps validation paths onto fields and sends the admin to that step', () => {
     const failure = mapRegistrationError(
-      new ApiError(400, { message: { 'administrator.phoneNumber': 'Phone number must be 10 digits starting with 0' } }),
+      new ApiError(400, { message: { 'administrator.gender': 'Gender must be MALE or FEMALE' } }),
     )
 
-    expect(failure.fieldErrors).toEqual({
-      'administrator.phoneNumber': 'Phone number must be 10 digits starting with 0',
-    })
+    expect(failure.fieldErrors).toEqual({ 'administrator.gender': 'Gender must be MALE or FEMALE' })
     expect(failure.formMessage).toBeNull()
     expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(ADMINISTRATOR_STEP_INDEX)
+  })
+
+  it('maps the main branch location onto the first step', () => {
+    const failure = mapRegistrationError(new ApiError(400, { message: { 'mainBranch.location': 'Main branch location is required' } }))
+
+    expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(CREDIT_UNION_STEP_INDEX)
   })
 
   it('falls back to a general message for a whole missing section', () => {
@@ -37,29 +44,8 @@ describe('mapRegistrationError', () => {
     expect(failure.formMessage).toBe(REGISTRATION_MESSAGES.invalidInput)
   })
 
-  it('relays the credit union server’s own explanation', () => {
-    const failure = mapRegistrationError(
-      new ApiError(409, { code: 'FIRST_ADMIN_CONFLICT', message: 'A branch named Tarkwa already exists' }),
-    )
-
-    expect(failure.formMessage).toBe('A branch named Tarkwa already exists')
-    expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(REVIEW_STEP_INDEX)
-  })
-
-  it.each([
-    ['CREDIT_UNION_BACKEND_UNAVAILABLE', 502, REGISTRATION_MESSAGES.backendUnavailable],
-    ['CREDIT_UNION_BACKEND_REJECTED_KEY', 502, REGISTRATION_MESSAGES.keyRejected],
-    ['CREDIT_UNION_PROVISIONING_DISABLED', 502, REGISTRATION_MESSAGES.provisioningDisabled],
-    ['PROVISIONING_NOT_CONFIGURED', 503, REGISTRATION_MESSAGES.notConfigured],
-    ['CREDIT_UNION_INACTIVE', 403, REGISTRATION_MESSAGES.creditUnionInactive],
-  ])('explains %s', (code, status, message) => {
-    expect(mapRegistrationError(new ApiError(status, { code })).formMessage).toBe(message)
-  })
-
-  it('explains a conflict without a code as a race with another admin', () => {
-    expect(mapRegistrationError(new ApiError(409, { message: 'conflict' })).formMessage).toBe(
-      REGISTRATION_MESSAGES.concurrentRegistration,
-    )
+  it('uses a general conflict message when the server gives no sentence', () => {
+    expect(mapRegistrationError(new ApiError(409, null)).formMessage).toBe(REGISTRATION_MESSAGES.conflict)
   })
 
   it('explains an unreachable server', () => {

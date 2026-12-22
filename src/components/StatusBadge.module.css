@@ -21,3 +21,8 @@
   background: var(--color-neutral-surface);
   color: var(--color-neutral);
 }
+
+.error {
+  background: var(--color-error-surface);
+  color: var(--color-error);
+}

@@ -1,27 +1,22 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { REGISTRATION_MESSAGES } from '../creditUnions/registration/mapRegistrationError'
-import { makeCreditUnion } from '../test/makeCreditUnion'
+import { API_PATHS } from '../test/apiPaths'
+import { makeProvisioningJob } from '../test/makeProvisioningJob'
 import { mockApiRoutes } from '../test/mockApiRoutes'
 import { renderAppAt } from '../test/renderAppAt'
+import { requestBody } from '../test/requestBody'
 import { seedStaffSession } from '../test/seedStaffSession'
+import { SETUP_CODE, serverSetUpResult } from '../test/serverSetUpResult'
 
-const CREDIT_UNIONS_PATH = '/api/v1/admin/credit-unions'
-const SETUP_CODE = 'K7MQ-3XWP-9HDA'
-
-const REGISTRATION_RESPONSE = {
-  creditUnion: makeCreditUnion(),
-  setupCode: SETUP_CODE,
-  staffId: '900001',
-  mainBranchId: 'branch-1',
-  administratorAlreadyExisted: false,
-}
+const SAVED_JOB = makeProvisioningJob({ id: 'job-tarkwa', creditUnionId: 'cu-tarkwa', unionName: 'TARKWA CREDIT UNION' })
 
 async function fillCreditUnionStep(user: UserEvent) {
-  await user.type(await screen.findByLabelText('Credit union name'), 'Tarkwa Credit Union')
+  await user.type(await screen.findByLabelText('Name'), 'Tarkwa Credit Union')
   await user.type(screen.getByLabelText('Server address', { exact: false }), 'https://api.tarkwacu.com')
-  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.type(screen.getByLabelText('Main branch name'), 'Tarkwa')
+  await user.type(screen.getByLabelText('Main branch location', { exact: false }), 'Tarkwa, Western Region')
+  await user.click(screen.getByRole('button', { name: 'Next: Administrator' }))
 }
 
 async function fillAdministratorStep(user: UserEvent) {
@@ -30,57 +25,63 @@ async function fillAdministratorStep(user: UserEvent) {
   await user.type(screen.getByLabelText('Last name'), 'Mensah')
   // jsdom has no date picker, so the value is set directly.
   fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1985-06-14' } })
+  await user.selectOptions(screen.getByLabelText('Gender'), 'FEMALE')
   await user.type(screen.getByLabelText('Phone number', { exact: false }), '024 123 4567')
-  await user.type(screen.getByLabelText('Email', { exact: false }), 'ama.mensah@example.com')
+  await user.type(screen.getByLabelText('Email'), 'ama.mensah@example.com')
   await user.type(screen.getByLabelText('Residential address'), 'Tarkwa')
-  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.click(screen.getByRole('button', { name: 'Next: Review' }))
 }
 
-async function fillMainBranchStep(user: UserEvent) {
-  await user.type(await screen.findByLabelText('Branch name'), 'Tarkwa')
-  await user.type(screen.getByLabelText('Location', { exact: false }), 'Tarkwa, Western Region')
-  await user.click(screen.getByRole('button', { name: 'Continue' }))
+function mockRegistration(extraRoutes: Parameters<typeof mockApiRoutes>[0] = []) {
+  return mockApiRoutes([
+    { method: 'POST', path: API_PATHS.provisioningJobs, status: 201, body: SAVED_JOB },
+    { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [] },
+    ...extraRoutes,
+  ])
 }
 
 describe('register credit union', () => {
   it('stops on a step until its fields are valid', async () => {
     seedStaffSession()
-    mockApiRoutes([])
+    mockRegistration()
     const user = userEvent.setup()
     renderAppAt('/credit-unions/register')
 
-    await user.click(await screen.findByRole('button', { name: 'Continue' }))
+    await user.click(await screen.findByRole('button', { name: 'Next: Administrator' }))
 
     expect(screen.getByText('Enter the credit union’s name.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Credit union name')).toHaveFocus()
+    expect(screen.getByLabelText('Name')).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Credit union' })).toBeInTheDocument()
   })
 
-  it('walks through every step, registers, and shows the setup code once', async () => {
+  it('needs a gender', async () => {
     seedStaffSession()
-    const fetchMock = mockApiRoutes([
-      { method: 'POST', path: CREDIT_UNIONS_PATH, status: 201, body: REGISTRATION_RESPONSE },
-      { method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: [makeCreditUnion()] },
-    ])
+    mockRegistration()
+    const user = userEvent.setup()
+    renderAppAt('/credit-unions/register')
+
+    await fillCreditUnionStep(user)
+    await user.click(await screen.findByRole('button', { name: 'Next: Review' }))
+
+    expect(screen.getByText('Choose Female or Male.')).toBeInTheDocument()
+  })
+
+  it('saves the credit union and offers to set up its server', async () => {
+    seedStaffSession()
+    const fetchMock = mockRegistration()
     const user = userEvent.setup()
     renderAppAt('/credit-unions/register')
 
     await fillCreditUnionStep(user)
     await fillAdministratorStep(user)
-    await fillMainBranchStep(user)
-
     expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument()
-    expect(screen.getByText('Ama Serwaa Mensah')).toBeInTheDocument()
-    expect(screen.getByText('14 Jun 1985')).toBeInTheDocument()
+    expect(screen.getByText('14 Jun 1985, Female')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Register credit union' }))
 
-    expect(await screen.findByRole('heading', { name: 'Tarkwa Credit Union is registered' })).toBeInTheDocument()
-    expect(screen.getByText(SETUP_CODE)).toBeInTheDocument()
-    const postCall = fetchMock.mock.calls.find((call) => (call[1] as RequestInit).method === 'POST')
-    expect(postCall).toBeDefined()
-    const postInit = (postCall as unknown[])[1] as RequestInit
-    expect(JSON.parse(postInit.body as string)).toEqual({
-      creditUnion: { name: 'Tarkwa Credit Union', backendBaseUrl: 'https://api.tarkwacu.com' },
+    expect(await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION is saved' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Do it later' })).toHaveAttribute('href', '/server-setups')
+    expect(requestBody(fetchMock, 'POST', API_PATHS.provisioningJobs)).toEqual({
+      creditUnion: { unionName: 'Tarkwa Credit Union', mainBranchName: 'Tarkwa', backendBaseUrl: 'https://api.tarkwacu.com' },
       administrator: {
         firstName: 'Ama',
         middleName: 'Serwaa',
@@ -89,20 +90,50 @@ describe('register credit union', () => {
         phoneNumber: '0241234567',
         email: 'ama.mensah@example.com',
         residentialAddress: 'Tarkwa',
+        gender: 'FEMALE',
       },
-      mainBranch: { name: 'Tarkwa', location: 'Tarkwa, Western Region' },
+      mainBranch: { location: 'Tarkwa, Western Region' },
     })
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Copy code' }))
-    expect(await navigator.clipboard.readText()).toBe(SETUP_CODE)
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  it('sets up the server now and opens the handover sheet with the code', async () => {
+    seedStaffSession()
+    mockRegistration([
+      { method: 'POST', path: API_PATHS.attempts('job-tarkwa'), status: 200, body: serverSetUpResult() },
+      { method: 'GET', path: API_PATHS.creditUnion('cu-tarkwa'), status: 200, body: serverSetUpResult().creditUnion },
+    ])
+    const user = userEvent.setup()
+    renderAppAt('/credit-unions/register')
 
-    await user.click(screen.getByRole('button', { name: 'Go to credit unions' }))
-    expect(screen.getByRole('alert')).toHaveTextContent("Confirm you've saved the setup code first")
-    await user.click(screen.getByLabelText("I've saved the setup code"))
-    await user.click(screen.getByRole('button', { name: 'Go to credit unions' }))
+    await fillCreditUnionStep(user)
+    await fillAdministratorStep(user)
+    await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
+    await user.click(await screen.findByRole('button', { name: 'Set up server now' }))
 
-    expect(await screen.findByRole('heading', { name: 'Credit unions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION’s server is set up' })).toBeInTheDocument()
+    expect(screen.getByText(SETUP_CODE)).toBeInTheDocument()
+  })
+
+  it('explains a failed setup and keeps the credit union saved', async () => {
+    seedStaffSession()
+    mockRegistration([
+      {
+        method: 'POST',
+        path: API_PATHS.attempts('job-tarkwa'),
+        status: 502,
+        body: { status: 502, code: 'BAD_GATEWAY', message: 'The credit union backend failed with HTTP 503' },
+      },
+    ])
+    const user = userEvent.setup()
+    renderAppAt('/credit-unions/register')
+
+    await fillCreditUnionStep(user)
+    await fillAdministratorStep(user)
+    await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
+    await user.click(await screen.findByRole('button', { name: 'Set up server now' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server said: The credit union backend failed with HTTP 503')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('sends the admin back to the step the server rejected', async () => {
@@ -110,61 +141,41 @@ describe('register credit union', () => {
     mockApiRoutes([
       {
         method: 'POST',
-        path: CREDIT_UNIONS_PATH,
-        status: 409,
-        body: { status: 409, message: 'A credit union named Tarkwa Credit Union already exists', code: 'CREDIT_UNION_NAME_TAKEN' },
+        path: API_PATHS.provisioningJobs,
+        status: 400,
+        body: { status: 400, message: { 'creditUnion.backendBaseUrl': 'Backend URL must use https://' } },
       },
+      { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [] },
     ])
     const user = userEvent.setup()
     renderAppAt('/credit-unions/register')
 
     await fillCreditUnionStep(user)
     await fillAdministratorStep(user)
-    await fillMainBranchStep(user)
     await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
 
-    expect(await screen.findByRole('heading', { name: 'Credit union' })).toBeInTheDocument()
-    expect(screen.getByText(REGISTRATION_MESSAGES.nameTaken)).toBeInTheDocument()
-    expect(screen.getByLabelText('Credit union name')).toHaveValue('Tarkwa Credit Union')
+    expect(await screen.findByText('Backend URL must use https://')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Credit union' })).toBeInTheDocument()
   })
 
-  it('keeps the admin on Review when the credit union server is down', async () => {
-    seedStaffSession()
-    mockApiRoutes([
-      { method: 'POST', path: CREDIT_UNIONS_PATH, status: 502, body: { code: 'CREDIT_UNION_BACKEND_UNAVAILABLE' } },
-    ])
-    const user = userEvent.setup()
-    renderAppAt('/credit-unions/register')
-
-    await fillCreditUnionStep(user)
-    await fillAdministratorStep(user)
-    await fillMainBranchStep(user)
-    await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(REGISTRATION_MESSAGES.backendUnavailable)
-    expect(screen.getByRole('heading', { name: 'Review' })).toBeInTheDocument()
-  })
-
-  it('explains when the administrator had already been set up', async () => {
+  it('shows the server’s sentence for a name that is taken', async () => {
     seedStaffSession()
     mockApiRoutes([
       {
         method: 'POST',
-        path: CREDIT_UNIONS_PATH,
-        status: 201,
-        body: { ...REGISTRATION_RESPONSE, staffId: null, mainBranchId: null, administratorAlreadyExisted: true },
+        path: API_PATHS.provisioningJobs,
+        status: 409,
+        body: { status: 409, code: 'CONFLICT', message: 'A credit union named TARKWA CREDIT UNION already exists' },
       },
+      { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [] },
     ])
     const user = userEvent.setup()
     renderAppAt('/credit-unions/register')
 
     await fillCreditUnionStep(user)
     await fillAdministratorStep(user)
-    await fillMainBranchStep(user)
     await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
 
-    expect(await screen.findByText(/administrator was already set up/)).toBeInTheDocument()
-    expect(screen.getByText(SETUP_CODE)).toBeInTheDocument()
-    expect(screen.queryByText(/staff ID 900001/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('A credit union named TARKWA CREDIT UNION already exists')
   })
 })

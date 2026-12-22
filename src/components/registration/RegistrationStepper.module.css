@@ -1,7 +1,7 @@
 .stepper {
-  /* The column count comes from the number of steps, set inline. */
-  display: grid;
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -9,44 +9,88 @@
 
 .step {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
+  align-items: flex-start;
+  gap: 0.875rem;
 }
 
-.bar {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-border);
+.marker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
-.done .bar,
-.current .bar {
+.done .marker {
+  border-color: var(--color-royal);
   background: var(--color-royal);
+  color: var(--color-on-brand);
 }
 
-.label {
-  font-size: var(--text-small);
+.current .marker {
+  border-color: var(--color-royal);
+  background: var(--color-tint);
+  color: var(--color-royal);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-top: 0.3125rem;
+}
+
+.title {
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: var(--color-muted);
 }
 
-.current .label {
-  color: var(--color-royal);
-  font-weight: 600;
+.done .title {
+  color: var(--color-text);
 }
 
-/* On phones only the current step's name is shown under the bars. */
-@media (max-width: 600px) {
-  .step:not(.current) .label {
+.current .title {
+  color: var(--color-royal);
+}
+
+.doneNote {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.description {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+/* On phones the steps sit in a row above the form, with only their numbers and names. */
+@media (max-width: 800px) {
+  .stepper {
+    flex-direction: row;
+    gap: 1rem;
+  }
+
+  .description,
+  .doneNote {
+    display: none;
+  }
+
+  /* Only the current step's name fits; the others keep theirs for screen readers. */
+  .step:not(.current) .text {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .current .label {
     white-space: nowrap;
   }
 }

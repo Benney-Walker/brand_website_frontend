@@ -3,13 +3,13 @@ import { ApiError } from '../../api/ApiError'
 import { SessionExpiredError } from '../../auth/SessionExpiredError'
 import { useAuth } from '../../auth/useAuth'
 import { actionErrorMessage } from '../../creditUnions/actionErrorMessage'
-import { deactivateCreditUnion } from '../../creditUnions/creditUnionApi'
+import { changeCreditUnionStatus } from '../../creditUnions/creditUnionApi'
 import controls from '../../styles/controls.module.css'
 import { Dialog } from '../Dialog'
 import type { DeactivateCreditUnionDialogProps } from './DeactivateCreditUnionDialogProps'
 import styles from './DialogContent.module.css'
 
-// Mirrors the backend's @Size(max = 500) on the reason.
+// Mirrors the backend's @NotBlank and @Size(max = 500) on the reason.
 const REASON_MAX_LENGTH = 500
 const HTTP_BAD_REQUEST = 400
 
@@ -28,8 +28,9 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
     setIsDeactivating(true)
     setErrorMessage(null)
     try {
-      const request = trimmedReason.length > 0 ? { reason: trimmedReason } : {}
-      onDeactivated(await deactivateCreditUnion(authorizedRequest, creditUnion.id, request))
+      onDeactivated(
+        await changeCreditUnionStatus(authorizedRequest, creditUnion.id, { status: 'DEACTIVATED', reason: trimmedReason }),
+      )
     } catch (error) {
       console.warn('Deactivating the credit union failed', error)
       if (!(error instanceof SessionExpiredError)) {
@@ -40,9 +41,9 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
   }
 
   const showFailure = (error: unknown) => {
-    const fieldMessages = error instanceof ApiError && error.status === HTTP_BAD_REQUEST ? error.body?.message : undefined
-    if (typeof fieldMessages === 'object' && fieldMessages !== null && 'reason' in fieldMessages) {
-      setReasonError(fieldMessages.reason)
+    const message = error instanceof ApiError && error.status === HTTP_BAD_REQUEST ? error.body?.message : undefined
+    if (typeof message === 'object' && message !== null && 'reason' in message) {
+      setReasonError(message.reason)
       return
     }
     setErrorMessage(actionErrorMessage(error))
@@ -50,8 +51,9 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (trimmedReason.length > REASON_MAX_LENGTH) {
-      setReasonError(`Keep the reason to ${REASON_MAX_LENGTH} characters or fewer.`)
+    const error = validateReason(trimmedReason)
+    if (error !== null) {
+      setReasonError(error)
       document.getElementById(reasonId)?.focus()
       return
     }
@@ -63,10 +65,11 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
   return (
     <Dialog title={`Deactivate ${creditUnion.name}?`} onClose={onClose} isDismissible={!isDeactivating}>
       <form className={styles.body} onSubmit={handleSubmit} noValidate>
-        <p className={styles.text}>
-          Its staff will be signed out and blocked: the Cash Client apps show a "suspended" screen, no new devices can
-          be set up, and its own server refuses requests. Nothing is deleted, and you can activate it again at any time.
-        </p>
+        <ul className={styles.effects}>
+          <li>Its apps show a “suspended” screen.</li>
+          <li>No new phones or computers can be set up for it.</li>
+          <li>Nothing is deleted. You can activate it again at any time.</li>
+        </ul>
         {errorMessage !== null && (
           <p className={styles.formMessage} role="alert">
             {errorMessage}
@@ -74,7 +77,7 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
         )}
         <div className={styles.field}>
           <label htmlFor={reasonId} className={styles.label}>
-            Reason <span className={styles.optional}>(optional)</span>
+            Reason
           </label>
           <textarea
             id={reasonId}
@@ -89,7 +92,7 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
             aria-describedby={describedBy}
           />
           <p id={reasonHintId} className={styles.hint}>
-            Other staff see this on the credit union's page. {trimmedReason.length}/{REASON_MAX_LENGTH}
+            Required. Staff see it on this page. {trimmedReason.length}/{REASON_MAX_LENGTH}
           </p>
           {reasonError !== null && (
             <p id={reasonErrorId} className={styles.fieldError}>
@@ -108,4 +111,11 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
       </form>
     </Dialog>
   )
+}
+
+function validateReason(reason: string): string | null {
+  if (reason.length === 0) {
+    return 'Enter the reason for deactivating it.'
+  }
+  return reason.length > REASON_MAX_LENGTH ? `Keep the reason to ${REASON_MAX_LENGTH} characters or fewer.` : null
 }

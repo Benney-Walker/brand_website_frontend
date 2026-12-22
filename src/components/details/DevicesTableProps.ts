@@ -2,5 +2,7 @@ import type { Device } from '../../devices/Device'
 
 export interface DevicesTableProps {
   readonly devices: readonly Device[]
-  readonly onRelease: (device: Device) => void
+  // Its set-up devices show as "Suspended" while it is deactivated.
+  readonly isCreditUnionDeactivated: boolean
+  readonly onReleased: (device: Device) => void
 }

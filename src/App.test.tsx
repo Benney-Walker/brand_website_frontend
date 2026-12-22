@@ -9,7 +9,7 @@ import { seedStaffSession } from './test/seedStaffSession'
 import { STAFF_EMAIL, staffTokens } from './test/staffTokens'
 
 const LOGIN_PATH = '/api/v1/auth/login'
-const CREDIT_UNIONS_PATH = '/api/v1/admin/credit-unions'
+const CREDIT_UNIONS_PATH = '/api/v1/credit-unions'
 
 async function submitCredentials(email: string, password: string) {
   const user = userEvent.setup()

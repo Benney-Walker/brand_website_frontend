@@ -10,14 +10,19 @@ const TEXT_MAX_LENGTH = 255
 const PHONE_PATTERN = /^0\d{9}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HTTPS_PREFIX = 'https://'
+const GENDERS: ReadonlySet<string> = new Set(['FEMALE', 'MALE'])
 
 export function validateRegistrationField(field: RegistrationField, rawValue: string): string | undefined {
   const value = rawValue.trim()
   switch (field) {
-    case 'creditUnion.name':
+    case 'creditUnion.unionName':
       return requiredWithMax(value, NAME_MAX_LENGTH, 'Enter the credit union’s name.', 'Name')
     case 'creditUnion.backendBaseUrl':
       return validateBackendUrl(value)
+    case 'creditUnion.mainBranchName':
+      return requiredWithMax(value, NAME_MAX_LENGTH, 'Enter the main branch’s name.', 'Branch name')
+    case 'mainBranch.location':
+      return requiredWithMax(value, TEXT_MAX_LENGTH, 'Enter where the main branch is.', 'Location')
     case 'administrator.firstName':
       return requiredWithMax(value, PERSON_NAME_MAX_LENGTH, 'Enter the first name.', 'First name')
     case 'administrator.middleName':
@@ -26,16 +31,14 @@ export function validateRegistrationField(field: RegistrationField, rawValue: st
       return requiredWithMax(value, PERSON_NAME_MAX_LENGTH, 'Enter the last name.', 'Last name')
     case 'administrator.dateOfBirth':
       return validateDateOfBirth(value)
+    case 'administrator.gender':
+      return GENDERS.has(value) ? undefined : 'Choose Female or Male.'
     case 'administrator.phoneNumber':
       return validatePhoneNumber(value)
     case 'administrator.email':
       return validateEmail(value)
     case 'administrator.residentialAddress':
       return requiredWithMax(value, TEXT_MAX_LENGTH, 'Enter the residential address.', 'Address')
-    case 'mainBranch.name':
-      return requiredWithMax(value, TEXT_MAX_LENGTH, 'Enter the main branch’s name.', 'Branch name')
-    case 'mainBranch.location':
-      return requiredWithMax(value, TEXT_MAX_LENGTH, 'Enter where the main branch is.', 'Location')
   }
 }
 

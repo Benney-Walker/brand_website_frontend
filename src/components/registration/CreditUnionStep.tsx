@@ -6,17 +6,17 @@ export function CreditUnionStep({ values, errors, onChange }: RegistrationStepFi
   return (
     <div className={styles.fields}>
       <TextField
-        field="creditUnion.name"
-        label="Credit union name"
-        value={values['creditUnion.name']}
-        error={errors['creditUnion.name']}
+        field="creditUnion.unionName"
+        label="Name"
+        value={values['creditUnion.unionName']}
+        error={errors['creditUnion.unionName']}
         onChange={onChange}
         autoComplete="organization"
       />
       <TextField
         field="creditUnion.backendBaseUrl"
         label="Server address"
-        hint="The credit union's own backend. The Cash Client apps connect to it. Starts with https://."
+        hint="Its own server, which the Cash Client apps connect to. Starts with https://."
         value={values['creditUnion.backendBaseUrl']}
         error={errors['creditUnion.backendBaseUrl']}
         onChange={onChange}
@@ -24,6 +24,25 @@ export function CreditUnionStep({ values, errors, onChange }: RegistrationStepFi
         inputMode="url"
         autoComplete="off"
       />
+      <div className={styles.columns}>
+        <TextField
+          field="creditUnion.mainBranchName"
+          label="Main branch name"
+          value={values['creditUnion.mainBranchName']}
+          error={errors['creditUnion.mainBranchName']}
+          onChange={onChange}
+          autoComplete="off"
+        />
+        <TextField
+          field="mainBranch.location"
+          label="Main branch location"
+          hint="Town and region, for example Tarkwa, Western Region."
+          value={values['mainBranch.location']}
+          error={errors['mainBranch.location']}
+          onChange={onChange}
+          autoComplete="off"
+        />
+      </div>
     </div>
   )
 }

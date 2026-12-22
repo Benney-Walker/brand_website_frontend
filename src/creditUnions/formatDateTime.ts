@@ -1,3 +1,5 @@
+import { parseServerTime } from '../api/parseServerTime'
+
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -7,10 +9,10 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
 })
 
 // "5 Dec 2026, 12:00", in the viewer's time zone (Ghana is UTC, so it matches the server).
-export function formatDateTime(isoTimestamp: string): string {
-  const date = new Date(isoTimestamp)
+export function formatDateTime(serverTime: string): string {
+  const date = parseServerTime(serverTime)
   if (Number.isNaN(date.getTime())) {
-    return isoTimestamp
+    return serverTime
   }
   return DATE_TIME_FORMAT.format(date)
 }

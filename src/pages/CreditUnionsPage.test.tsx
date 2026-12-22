@@ -2,54 +2,70 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { STATUS_LABELS } from '../creditUnions/describeCreditUnionStatus'
-import { LOAD_ERROR_MESSAGES } from '../creditUnions/loadErrorMessage'
+import { API_PATHS } from '../test/apiPaths'
 import { makeCreditUnion } from '../test/makeCreditUnion'
+import { makeProvisioningJob } from '../test/makeProvisioningJob'
 import { mockApiRoutes } from '../test/mockApiRoutes'
 import { renderAppAt } from '../test/renderAppAt'
 import { seedStaffSession } from '../test/seedStaffSession'
 
-const CREDIT_UNIONS_PATH = '/api/v1/admin/credit-unions'
-
 const CREDIT_UNIONS = [
   makeCreditUnion(),
   makeCreditUnion({
-    id: 'cu-takoradi',
-    name: 'Takoradi Teachers CU',
-    firstAdministratorProvisioned: false,
-    contactName: null,
-    contactPhone: null,
-    contactEmail: null,
+    id: 'cu-bogoso',
+    name: 'BOGOSO TRADERS CREDIT UNION',
+    clientName: 'EFUA BOATENG',
+    isProvisioned: false,
+    status: 'DEACTIVATED',
+    provisionedAt: null,
+    backendStatus: 'OFFLINE',
   }),
-  makeCreditUnion({ id: 'cu-bogoso', name: 'Bogoso Miners CU', status: 'INACTIVE', contactName: 'Yaw Asante' }),
+  makeCreditUnion({ id: 'cu-nsuta', name: 'NSUTA MINERS CREDIT UNION', status: 'DEACTIVATED', clientName: 'ABENA ASARE' }),
 ]
 
+function mockList(creditUnions: unknown = CREDIT_UNIONS) {
+  return mockApiRoutes([
+    { method: 'GET', path: API_PATHS.creditUnions, status: 200, body: creditUnions },
+    { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [makeProvisioningJob()] },
+  ])
+}
+
 describe('credit unions page', () => {
-  it('lists credit unions with their contact and status', async () => {
+  it('shows a card per credit union with its administrator, server and status', async () => {
     seedStaffSession()
-    mockApiRoutes([{ method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: CREDIT_UNIONS }])
+    mockList()
     renderAppAt('/credit-unions')
 
-    const tarkwaRow = (await screen.findByText('Tarkwa Credit Union')).closest('tr') as HTMLElement
+    const tarkwaCard = (await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION' })).closest('a') as HTMLElement
 
-    expect(screen.getByText('3 registered')).toBeInTheDocument()
-    expect(within(tarkwaRow).getByText('Ama Serwaa Mensah')).toBeInTheDocument()
-    expect(within(tarkwaRow).getByText(STATUS_LABELS.active)).toBeInTheDocument()
-    expect(within(tarkwaRow).getByText('5 Dec 2026')).toBeInTheDocument()
-    expect(screen.getByText(STATUS_LABELS.awaitingAdministrator)).toBeInTheDocument()
-    expect(screen.getByText(STATUS_LABELS.inactive)).toBeInTheDocument()
-    expect(screen.getByText('No contact yet')).toBeInTheDocument()
+    expect(screen.getByText('3 registered: 1 active, 1 deactivated, 1 not set up')).toBeInTheDocument()
+    expect(within(tarkwaCard).getByText('AMA MENSAH')).toBeInTheDocument()
+    expect(within(tarkwaCard).getByText('Online')).toBeInTheDocument()
+    expect(within(tarkwaCard).getByText(STATUS_LABELS.active)).toBeInTheDocument()
+    expect(within(tarkwaCard).getByText('5 Dec 2026')).toBeInTheDocument()
+    expect(tarkwaCard).toHaveAttribute('href', '/credit-unions/cu-tarkwa')
+    const bogosoCard = screen.getByRole('heading', { name: 'BOGOSO TRADERS CREDIT UNION' }).closest('a') as HTMLElement
+    expect(within(bogosoCard).getAllByText('Not set up')).toHaveLength(2)
   })
 
-  it('filters the table as the admin types', async () => {
+  it('shows how many credit unions wait for their server in the top bar', async () => {
     seedStaffSession()
-    mockApiRoutes([{ method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: CREDIT_UNIONS }])
+    mockList()
+    renderAppAt('/credit-unions')
+
+    expect(await screen.findByRole('link', { name: /^Server setups,\s*1\s*waiting$/ })).toBeInTheDocument()
+  })
+
+  it('filters the cards as the admin types', async () => {
+    seedStaffSession()
+    mockList()
     const user = userEvent.setup()
     renderAppAt('/credit-unions')
 
-    await user.type(await screen.findByLabelText('Search credit unions'), 'bogoso')
+    await user.type(await screen.findByLabelText('Search credit unions'), 'efua')
 
-    expect(screen.getByText('Bogoso Miners CU')).toBeInTheDocument()
-    expect(screen.queryByText('Tarkwa Credit Union')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'BOGOSO TRADERS CREDIT UNION' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'TARKWA CREDIT UNION' })).not.toBeInTheDocument()
     await user.clear(screen.getByLabelText('Search credit unions'))
     await user.type(screen.getByLabelText('Search credit unions'), 'nothing like this')
     expect(screen.getByText('No credit unions match "nothing like this".')).toBeInTheDocument()
@@ -57,7 +73,7 @@ describe('credit unions page', () => {
 
   it('invites the admin to register the first credit union', async () => {
     seedStaffSession()
-    mockApiRoutes([{ method: 'GET', path: CREDIT_UNIONS_PATH, status: 200, body: [] }])
+    mockList([])
     renderAppAt('/credit-unions')
 
     expect(await screen.findByRole('heading', { name: 'Register your first credit union' })).toBeInTheDocument()
@@ -65,12 +81,15 @@ describe('credit unions page', () => {
 
   it('offers a retry when loading fails', async () => {
     seedStaffSession()
-    let calls = 0
+    let listCalls = 0
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
-        calls += 1
-        return calls === 1
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith(API_PATHS.provisioningJobs)) {
+          return new Response('[]', { status: 200 })
+        }
+        listCalls += 1
+        return listCalls === 1
           ? new Response(JSON.stringify({ message: 'boom' }), { status: 500 })
           : new Response(JSON.stringify(CREDIT_UNIONS), { status: 200 })
       }),
@@ -78,9 +97,8 @@ describe('credit unions page', () => {
     const user = userEvent.setup()
     renderAppAt('/credit-unions')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_ERROR_MESSAGES.serverProblem)
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Tarkwa Credit Union')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION' })).toBeInTheDocument()
   })
 })

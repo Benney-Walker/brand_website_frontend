@@ -59,10 +59,6 @@
   overflow-wrap: anywhere;
 }
 
-.smsNote {
-  color: var(--color-muted);
-  font-size: 0.9375rem;
-}
 
 @media (max-width: 600px) {
   .item {

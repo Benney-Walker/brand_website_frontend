@@ -6,7 +6,7 @@ export function matchesDeviceSearch(device: Device, query: string): boolean {
   if (normalizedQuery.length === 0) {
     return true
   }
-  return [device.deviceId, device.appId, platformLabel(device.platform)].some((value) =>
+  return [device.deviceName, device.deviceId, device.appId, platformLabel(device.platform)].some((value) =>
     value.toLowerCase().includes(normalizedQuery),
   )
 }

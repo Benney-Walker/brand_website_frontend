@@ -13,7 +13,13 @@ describe('mapEditError', () => {
   it('handles a taken name like registration does', () => {
     const failure = mapEditError(new ApiError(409, { code: 'CREDIT_UNION_NAME_TAKEN' }))
 
-    expect(failure.fieldErrors).toEqual({ 'creditUnion.name': REGISTRATION_MESSAGES.nameTaken })
+    expect(failure.fieldErrors).toEqual({ 'creditUnion.unionName': REGISTRATION_MESSAGES.nameTaken })
+  })
+
+  it('maps the main branch name too', () => {
+    const failure = mapEditError(new ApiError(400, { message: { mainBranchName: 'Main branch name is required' } }))
+
+    expect(failure.fieldErrors).toEqual({ 'creditUnion.mainBranchName': 'Main branch name is required' })
   })
 
   it('explains a credit union that no longer exists', () => {

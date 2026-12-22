@@ -5,16 +5,11 @@ export function matchesCreditUnionSearch(creditUnion: CreditUnion, query: string
   if (normalizedQuery.length === 0) {
     return true
   }
-  return searchableValues(creditUnion).some((value) => value.toLowerCase().includes(normalizedQuery))
-}
-
-function searchableValues(creditUnion: CreditUnion): string[] {
-  const candidates = [
+  return [
     creditUnion.name,
     creditUnion.backendBaseUrl,
-    creditUnion.contactName,
-    creditUnion.contactPhone,
-    creditUnion.contactEmail,
-  ]
-  return candidates.filter((value): value is string => value !== null)
+    creditUnion.mainBranchName,
+    creditUnion.clientName,
+    creditUnion.clientContact,
+  ].some((value) => value.toLowerCase().includes(normalizedQuery))
 }

@@ -3,19 +3,19 @@ import { makeCreditUnion } from '../test/makeCreditUnion'
 import { describeCreditUnionStatus, STATUS_LABELS } from './describeCreditUnionStatus'
 
 describe('describeCreditUnionStatus', () => {
-  it('shows an active credit union with an administrator as Active', () => {
+  it('shows a set-up, active credit union as Active', () => {
     expect(describeCreditUnionStatus(makeCreditUnion())).toEqual({ label: STATUS_LABELS.active, tone: 'success' })
   })
 
-  it('flags an active credit union still waiting for its administrator', () => {
-    const creditUnion = makeCreditUnion({ firstAdministratorProvisioned: false })
+  it('shows Not set up first, though such a credit union is also DEACTIVATED', () => {
+    const creditUnion = makeCreditUnion({ isProvisioned: false, status: 'DEACTIVATED' })
 
-    expect(describeCreditUnionStatus(creditUnion)).toEqual({ label: STATUS_LABELS.awaitingAdministrator, tone: 'warning' })
+    expect(describeCreditUnionStatus(creditUnion)).toEqual({ label: STATUS_LABELS.notSetUp, tone: 'warning' })
   })
 
-  it('shows Inactive first, even without an administrator', () => {
-    const creditUnion = makeCreditUnion({ status: 'INACTIVE', firstAdministratorProvisioned: false })
+  it('shows a set-up credit union that was deactivated as Deactivated', () => {
+    const creditUnion = makeCreditUnion({ status: 'DEACTIVATED' })
 
-    expect(describeCreditUnionStatus(creditUnion)).toEqual({ label: STATUS_LABELS.inactive, tone: 'neutral' })
+    expect(describeCreditUnionStatus(creditUnion)).toEqual({ label: STATUS_LABELS.deactivated, tone: 'neutral' })
   })
 })

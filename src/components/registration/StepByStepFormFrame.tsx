@@ -4,6 +4,7 @@ import { RegistrationStepper } from './RegistrationStepper'
 import type { StepByStepFormFrameProps } from './StepByStepFormFrameProps'
 import styles from './StepByStepFormFrame.module.css'
 
+// Registration C ("Steps down the side"), chosen by Ben on 2026-12-22.
 export function StepByStepFormFrame({
   title,
   steps,
@@ -11,18 +12,23 @@ export function StepByStepFormFrame({
   exitPath,
   exitLabel,
   submitLabel,
+  reviewNote,
   children,
 }: StepByStepFormFrameProps) {
   const { stepIndex, isReviewStep, formMessage, isSubmitting, stepHeadingRef, goToStep, handleSubmit } = form
 
   return (
     <div className={styles.page}>
-      <Link to={exitPath} className={styles.backLink}>
-        {exitLabel}
-      </Link>
-      <div className={styles.card}>
+      <div className={styles.heading}>
+        <Link to={exitPath} className={styles.backLink}>
+          {exitLabel}
+        </Link>
         <h1 className={styles.title}>{title}</h1>
-        <RegistrationStepper steps={steps} currentStepIndex={stepIndex} />
+      </div>
+      <div className={styles.layout}>
+        <div className={styles.steps}>
+          <RegistrationStepper steps={steps} currentStepIndex={stepIndex} />
+        </div>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <h2 ref={stepHeadingRef} className={styles.stepTitle} tabIndex={-1}>
@@ -53,25 +59,19 @@ export function StepByStepFormFrame({
               </button>
             )}
             <button type="submit" className={controls.primaryButton} disabled={isSubmitting} aria-busy={isSubmitting}>
-              {buttonLabel(isReviewStep, isSubmitting, submitLabel)}
+              {buttonLabel(isReviewStep, isSubmitting, submitLabel, steps[stepIndex + 1]?.title)}
             </button>
           </div>
-          {isReviewStep && (
-            <p className={styles.waitNote}>
-              {isSubmitting
-                ? 'Setting up the administrator on the credit union’s server. This can take up to 30 seconds.'
-                : 'This contacts the credit union’s server, so it can take up to 30 seconds.'}
-            </p>
-          )}
+          {isReviewStep && <p className={styles.waitNote}>{reviewNote}</p>}
         </form>
       </div>
     </div>
   )
 }
 
-function buttonLabel(isReviewStep: boolean, isSubmitting: boolean, submitLabel: string): string {
+function buttonLabel(isReviewStep: boolean, isSubmitting: boolean, submitLabel: string, nextTitle: string | undefined): string {
   if (!isReviewStep) {
-    return 'Continue'
+    return nextTitle === undefined ? 'Continue' : `Next: ${nextTitle}`
   }
   return isSubmitting ? 'Saving…' : submitLabel
 }

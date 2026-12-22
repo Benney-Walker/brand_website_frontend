@@ -1,1 +1,1 @@
-export type BadgeTone = 'success' | 'warning' | 'neutral'
+export type BadgeTone = 'success' | 'warning' | 'neutral' | 'error'

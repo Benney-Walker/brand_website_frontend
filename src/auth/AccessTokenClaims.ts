@@ -2,7 +2,7 @@
 export interface AccessTokenClaims {
   // The signed-in user's email.
   readonly sub: string
-  // Spring authorities, for example "ROLE_ADMIN".
+  // Spring authorities, for example "ADMIN".
   readonly roles: readonly string[]
   // Expiry, in Unix seconds.
   readonly exp: number

@@ -3,7 +3,10 @@ import { validateRegistrationField } from './validateRegistrationField'
 
 describe('validateRegistrationField', () => {
   it.each([
-    ['creditUnion.name', 'Tarkwa Credit Union'],
+    ['creditUnion.unionName', 'Tarkwa Credit Union'],
+    ['creditUnion.mainBranchName', 'Tarkwa'],
+    ['administrator.gender', 'FEMALE'],
+    ['administrator.gender', 'MALE'],
     ['creditUnion.backendBaseUrl', 'https://api.tarkwacu.com'],
     ['administrator.middleName', ''],
     ['administrator.dateOfBirth', '1985-06-14'],
@@ -14,8 +17,11 @@ describe('validateRegistrationField', () => {
   })
 
   it.each([
-    ['creditUnion.name', ''],
-    ['creditUnion.name', 'x'.repeat(151)],
+    ['creditUnion.unionName', ''],
+    ['creditUnion.unionName', 'x'.repeat(151)],
+    ['creditUnion.mainBranchName', 'x'.repeat(151)],
+    ['administrator.gender', ''],
+    ['administrator.gender', 'OTHER'],
     ['creditUnion.backendBaseUrl', 'http://api.tarkwacu.com'],
     ['creditUnion.backendBaseUrl', 'api.tarkwacu.com'],
     ['administrator.firstName', '   '],

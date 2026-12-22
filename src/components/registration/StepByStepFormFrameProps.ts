@@ -10,6 +10,8 @@ export interface StepByStepFormFrameProps {
   readonly exitPath: string
   readonly exitLabel: string
   readonly submitLabel: string
+  // Under the buttons on the review step.
+  readonly reviewNote: string
   // The current step's fields.
   readonly children: ReactNode
 }

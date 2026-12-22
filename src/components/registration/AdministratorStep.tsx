@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import type { RegistrationStepFieldsProps } from './RegistrationStepFieldsProps'
+import { SelectField } from './SelectField'
+import type { SelectFieldOption } from './SelectFieldOption'
 import { TextField } from './TextField'
 import styles from './RegistrationSteps.module.css'
 
 const ISO_DATE_LENGTH = 10
+const GENDER_OPTIONS: readonly SelectFieldOption[] = [
+  { value: 'FEMALE', label: 'Female' },
+  { value: 'MALE', label: 'Male' },
+]
 
 export function AdministratorStep({ values, errors, onChange }: RegistrationStepFieldsProps) {
   // Read once when the step opens; the date doesn't need to change while the form is filled in.
@@ -11,7 +17,10 @@ export function AdministratorStep({ values, errors, onChange }: RegistrationStep
 
   return (
     <div className={styles.fields}>
-      <p className={styles.note}>The person registering the credit union becomes its first administrator.</p>
+      <p className={styles.note}>
+        The person registering the credit union becomes its first administrator on its own server. They get their staff
+        ID by SMS.
+      </p>
       <div className={styles.columns}>
         <TextField
           field="administrator.firstName"
@@ -51,10 +60,19 @@ export function AdministratorStep({ values, errors, onChange }: RegistrationStep
         />
       </div>
       <div className={styles.columns}>
+        <SelectField
+          field="administrator.gender"
+          label="Gender"
+          placeholder="Choose…"
+          options={GENDER_OPTIONS}
+          value={values['administrator.gender']}
+          error={errors['administrator.gender']}
+          onChange={onChange}
+        />
         <TextField
           field="administrator.phoneNumber"
           label="Phone number"
-          hint="Their staff ID is sent here by SMS."
+          hint="Their staff ID and the setup code are sent here by SMS."
           type="tel"
           inputMode="tel"
           value={values['administrator.phoneNumber']}
@@ -62,18 +80,17 @@ export function AdministratorStep({ values, errors, onChange }: RegistrationStep
           onChange={onChange}
           autoComplete="off"
         />
-        <TextField
-          field="administrator.email"
-          label="Email"
-          hint="Used to contact them about the credit union."
-          type="email"
-          inputMode="email"
-          value={values['administrator.email']}
-          error={errors['administrator.email']}
-          onChange={onChange}
-          autoComplete="off"
-        />
       </div>
+      <TextField
+        field="administrator.email"
+        label="Email"
+        type="email"
+        inputMode="email"
+        value={values['administrator.email']}
+        error={errors['administrator.email']}
+        onChange={onChange}
+        autoComplete="off"
+      />
       <TextField
         field="administrator.residentialAddress"
         label="Residential address"

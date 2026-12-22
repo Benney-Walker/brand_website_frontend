@@ -1,5 +1,6 @@
-// Mirrors the backend's CreditUnionRequest.
+// Mirrors the backend's CreditUnionRequest (registration and editing).
 export interface CreditUnionDetails {
-  readonly name: string
+  readonly unionName: string
+  readonly mainBranchName: string
   readonly backendBaseUrl: string
 }

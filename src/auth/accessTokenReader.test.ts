@@ -7,11 +7,11 @@ const EXPIRY_SECONDS = 1_765_000_000
 
 describe('readAccessTokenClaims', () => {
   it('reads the subject, roles and expiry', () => {
-    const token = makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: ['ROLE_ADMIN'], exp: EXPIRY_SECONDS })
+    const token = makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: ['ADMIN'], exp: EXPIRY_SECONDS })
 
     expect(readAccessTokenClaims(token)).toEqual({
       sub: 'kofi@bynexlabs.com',
-      roles: ['ROLE_ADMIN'],
+      roles: ['ADMIN'],
       exp: EXPIRY_SECONDS,
     })
   })
@@ -40,9 +40,11 @@ describe('readAccessTokenClaims', () => {
 })
 
 describe('hasAdminRole', () => {
-  it('is true only for ROLE_ADMIN', () => {
-    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ROLE_ADMIN'], exp: EXPIRY_SECONDS })).toBe(true)
+  it('is true only for ADMIN', () => {
+    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ADMIN'], exp: EXPIRY_SECONDS })).toBe(true)
     expect(hasAdminRole({ sub: 'a@b.co', roles: ['ROLE_CLIENT'], exp: EXPIRY_SECONDS })).toBe(false)
+    // The old prefixed name is not the backend's authority any more.
+    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ROLE_ADMIN'], exp: EXPIRY_SECONDS })).toBe(false)
   })
 })
 

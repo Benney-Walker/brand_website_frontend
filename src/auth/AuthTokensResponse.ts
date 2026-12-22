@@ -2,6 +2,5 @@
 export interface AuthTokensResponse {
   readonly accessToken: string
   readonly refreshToken: string
-  readonly tokenType: string
   readonly accessTokenExpiresInSeconds: number
 }

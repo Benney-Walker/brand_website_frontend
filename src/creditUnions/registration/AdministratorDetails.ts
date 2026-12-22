@@ -1,3 +1,5 @@
+import type { Gender } from './Gender'
+
 // Mirrors the backend's AdministratorDetailsRequest: the person registering the credit union,
 // who becomes its first administrator.
 export interface AdministratorDetails {
@@ -9,4 +11,5 @@ export interface AdministratorDetails {
   readonly phoneNumber: string
   readonly email: string
   readonly residentialAddress: string
+  readonly gender: Gender
 }

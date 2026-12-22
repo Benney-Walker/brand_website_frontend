@@ -1,1 +1,1 @@
-export type OpenDialog = 'edit' | 'rotate' | 'deactivate' | 'activate' | null
+export type OpenDialog = 'edit' | 'newCode' | 'deactivate' | 'activate' | null

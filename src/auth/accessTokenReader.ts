@@ -1,7 +1,8 @@
 import type { AccessTokenClaims } from './AccessTokenClaims'
 import { InvalidAccessTokenError } from './InvalidAccessTokenError'
 
-const ADMIN_AUTHORITY = 'ROLE_ADMIN'
+// The backend checks hasAuthority("ADMIN"): the raw name, no ROLE_ prefix.
+const ADMIN_AUTHORITY = 'ADMIN'
 const JWT_PART_COUNT = 3
 const PAYLOAD_PART_INDEX = 1
 const BASE64_BLOCK_LENGTH = 4

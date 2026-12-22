@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { SessionExpiredError } from '../../auth/SessionExpiredError'
 import { useAuth } from '../../auth/useAuth'
 import { actionErrorMessage } from '../../creditUnions/actionErrorMessage'
-import { activateCreditUnion } from '../../creditUnions/creditUnionApi'
+import { changeCreditUnionStatus } from '../../creditUnions/creditUnionApi'
 import controls from '../../styles/controls.module.css'
 import { Dialog } from '../Dialog'
 import type { ActivateCreditUnionDialogProps } from './ActivateCreditUnionDialogProps'
@@ -17,7 +17,7 @@ export function ActivateCreditUnionDialog({ creditUnion, onClose, onActivated }:
     setIsActivating(true)
     setErrorMessage(null)
     try {
-      onActivated(await activateCreditUnion(authorizedRequest, creditUnion.id))
+      onActivated(await changeCreditUnionStatus(authorizedRequest, creditUnion.id, { status: 'ACTIVE' }))
     } catch (error) {
       console.warn('Activating the credit union failed', error)
       if (!(error instanceof SessionExpiredError)) {
@@ -30,9 +30,11 @@ export function ActivateCreditUnionDialog({ creditUnion, onClose, onActivated }:
   return (
     <Dialog title={`Activate ${creditUnion.name}?`} onClose={onClose} isDismissible={!isActivating}>
       <div className={styles.body}>
-        <p className={styles.text}>
-          Its staff can sign in again, and devices that were already set up work again without a new setup code.
-        </p>
+        <ul className={styles.effects}>
+          <li>Its staff can sign in again, and devices already set up work again.</li>
+          <li>New phones and computers can be set up.</li>
+          <li>The reason and date of the deactivation are cleared.</li>
+        </ul>
         {errorMessage !== null && (
           <p className={styles.formMessage} role="alert">
             {errorMessage}

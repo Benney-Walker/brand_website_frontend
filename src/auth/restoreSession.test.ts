@@ -35,9 +35,8 @@ describe('restoreSession', () => {
     saveSession(storedSession(NOW_MS - ONE_HOUR_MS))
     const newExpirySeconds = NOW_MS / 1000 + ONE_HOUR_SECONDS
     const fetchMock = mockFetchResponse(200, {
-      accessToken: makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: ['ROLE_ADMIN'], exp: newExpirySeconds }),
+      accessToken: makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: ['ADMIN'], exp: newExpirySeconds }),
       refreshToken: 'new-refresh',
-      tokenType: 'Bearer',
       accessTokenExpiresInSeconds: 900,
     })
 
@@ -64,7 +63,6 @@ describe('restoreSession', () => {
     mockFetchResponse(200, {
       accessToken: makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: ['ROLE_CLIENT'], exp: NOW_MS / 1000 + 900 }),
       refreshToken: 'new-refresh',
-      tokenType: 'Bearer',
       accessTokenExpiresInSeconds: 900,
     })
 

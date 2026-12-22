@@ -1,1 +1,1 @@
-export type ReviewSectionKey = 'creditUnion' | 'administrator' | 'mainBranch'
+export type ReviewSectionKey = 'creditUnion' | 'administrator'

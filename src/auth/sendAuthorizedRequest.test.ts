@@ -7,7 +7,7 @@ import type { SessionAccess } from './SessionAccess'
 import { SessionExpiredError } from './SessionExpiredError'
 import { sendAuthorizedRequest } from './sendAuthorizedRequest'
 
-const LIST_PATH = '/api/v1/admin/credit-unions'
+const LIST_PATH = '/api/v1/credit-unions'
 const REFRESH_PATH = '/api/v1/auth/refresh'
 const MILLIS_PER_SECOND = 1000
 
@@ -49,7 +49,7 @@ describe('sendAuthorizedRequest', () => {
   })
 
   it('renews the session once after a 401 and retries with the new token', async () => {
-    const renewedTokens = staffTokens(['ROLE_ADMIN'], 'renewed-refresh')
+    const renewedTokens = staffTokens(['ADMIN'], 'renewed-refresh')
     let listCalls = 0
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).endsWith(REFRESH_PATH)) {

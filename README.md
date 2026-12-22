@@ -44,14 +44,14 @@ environment variables (see the backend README). Client accounts are refused.
 
 1. The login form checks the fields, then calls `POST /api/v1/auth/login` with `{ email, password }`.
 2. The backend answers with an access token (15 min) and a refresh token (7 days).
-3. The website reads the access token's `roles` claim. Without `ROLE_ADMIN` it refuses the
-   account and stores nothing, because client accounts use the same login endpoint.
+3. The website reads the access token's `roles` claim. Without `ADMIN` it refuses the account and
+   stores nothing.
 4. The session is kept in `sessionStorage`, so it ends when the tab is closed.
 5. After a page reload, an expired access token is swapped for a new one via
    `POST /api/v1/auth/refresh`. If that fails, the user signs in again.
 
 The browser never checks token signatures (it can't hold the secret). Role checks here only
-decide what to show. The backend enforces access on every `/api/v1/admin` call.
+decide what to show. The backend enforces the `ADMIN` authority on every admin call.
 
 Errors are shown by HTTP status: 401 wrong email or password, 403 account turned off,
 5xx server problem, no response means the server can't be reached.
@@ -60,13 +60,15 @@ Errors are shown by HTTP status: 401 wrong email or password, 403 account turned
 
 ```
 src/
-  api/          HTTP client and error types shared by every API call
+  api/          HTTP client, error types and server-time parsing shared by every API call
   auth/         Sign-in, session storage, token reading, AuthProvider and useAuth
   assets/       Brand logo (colour and white versions)
-  components/   UI pieces (login form, brand logo, network illustration, table, registration steps)
-  console/      The signed-in layout (sidebar)
+  components/   UI pieces (login, cards, registration steps, details, handover sheet)
+  console/      The signed-in layout (top bar) and its notice strip
   creditUnions/ Credit union types, API calls, status, search and registration rules
   devices/      Device types, API calls and display helpers
+  provisioning/ Server setups: provisioning jobs, setting up a server, its errors
+  setupCodes/   What the handover sheet shows, passed in navigation state
   config/       Build-time configuration
   pages/        One component per route
   routes/       Route paths and the staff-only route guard
@@ -80,12 +82,12 @@ src/
   azure `#008FF8` only in the brand gradient and decoration (white text on it fails contrast),
   background `#F5F8FF`, text `#0B1B3F`, muted `#5A6785`, borders `#D9E1F2`. All tokens live in
   `src/styles/global.css`.
-- Login uses layout C ("Network illustration"): the form on the left, and on the right the
-  Bynex hub linked to credit unions. Below 900 px only the form is shown.
 - Font: Plus Jakarta Sans, self-hosted through `@fontsource-variable`.
-- Console uses layout A ("Sidebar and table"); registration uses form style 1 ("Step by step");
-  credit union details use layout B ("Tabs") with action style 1 ("Dialogs", native `<dialog>`);
-  activate/deactivate uses option A ("Header button and banner").
+- Page designs chosen by Ben on 22 Dec 2026 (canvas "Staff console page designs"): Login C
+  (brand panel with a console picture), Credit unions C (royal top bar and cards), Setups A
+  (a Server setups page), Registration C (steps down the side), After Register A (saved, then
+  choose), Setup code C (a handover sheet to print), Details C (facts strip, devices first, More
+  menu), Deactivated C (a bar across the page), Edit A (dialog), Release C (pop-up by the button).
 - New pages are designed only after a preview has been chosen.
 
 ## Pages
@@ -93,14 +95,16 @@ src/
 | Path | Page |
 |---|---|
 | `/login` | Staff sign-in |
-| `/credit-unions` | Credit unions table: search, contact, status, registered date |
-| `/credit-unions/register` | Four-step registration (credit union, administrator, main branch, review), then the one-time setup code |
-| `/credit-unions/:id` | Details with tabs (`?tab=devices`, `?tab=setup-code`): overview, devices (release), setup code (rotate); Edit and Deactivate/Activate dialogs; deactivated banner; "server not updated" warning with Retry |
-| `/credit-unions/:id/administrator` | Three-step administrator setup for older credit unions without one |
+| `/credit-unions` | Cards: status, administrator, its server, registered date; search; counts by status |
+| `/credit-unions/register` | Three steps (credit union, administrator, review); saving creates a provisioning job, then "Set up server now" or "Do it later" |
+| `/server-setups` | Credit unions waiting for their server: last try and the server's message, Set up server / Try again |
+| `/setup-code` | The handover sheet after a server setup or a new code: print, copy, "I've saved it" before Done. The code travels in navigation state only |
+| `/credit-unions/:id` | Facts strip, devices (search, release pop-up), Edit dialog, More menu (new setup code, deactivate), deactivated bar with Activate |
 
 Admin calls use `authorizedRequest` from `useAuth()`: it adds the Bearer token, renews an expired
-token, retries once after a 401 and signs the user out if renewal fails. The admin API contract is
-documented in the backend repo (and in the project's `claude/backend.md`).
+token, retries once after a 401 and signs the user out if renewal fails. The admin API is Part D of the
+Company Backend session log (Cash Client project): `/api/v1/credit-unions`, `/api/v1/provisioning-jobs`
+and `/api/v1/devices`. Backend times are UTC without a zone; `parseServerTime` reads them as UTC.
 
 ## Code rules
 

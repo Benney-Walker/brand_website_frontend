@@ -14,23 +14,25 @@ import { TextField } from '../registration/TextField'
 import type { EditCreditUnionDialogProps } from './EditCreditUnionDialogProps'
 import styles from './DialogContent.module.css'
 
-const NAME_FIELD: RegistrationField = 'creditUnion.name'
+const NAME_FIELD: RegistrationField = 'creditUnion.unionName'
+const BRANCH_FIELD: RegistrationField = 'creditUnion.mainBranchName'
 const URL_FIELD: RegistrationField = 'creditUnion.backendBaseUrl'
+const EDITED_FIELDS: readonly RegistrationField[] = [NAME_FIELD, BRANCH_FIELD, URL_FIELD]
 
+// Edit A ("A dialog"), chosen by Ben on 2026-12-22.
 export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCreditUnionDialogProps) {
   const { authorizedRequest } = useAuth()
-  const [name, setName] = useState(creditUnion.name)
-  const [backendBaseUrl, setBackendBaseUrl] = useState(creditUnion.backendBaseUrl)
+  const [values, setValues] = useState<Readonly<Record<string, string>>>({
+    [NAME_FIELD]: creditUnion.name,
+    [BRANCH_FIELD]: creditUnion.mainBranchName,
+    [URL_FIELD]: creditUnion.backendBaseUrl,
+  })
   const [errors, setErrors] = useState<RegistrationFieldErrors>({})
   const [formMessage, setFormMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const updateField = (field: RegistrationField, value: string) => {
-    if (field === NAME_FIELD) {
-      setName(value)
-    } else {
-      setBackendBaseUrl(value)
-    }
+    setValues((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
@@ -39,8 +41,9 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
     setFormMessage(null)
     try {
       const saved = await updateCreditUnion(authorizedRequest, creditUnion.id, {
-        name: name.trim(),
-        backendBaseUrl: backendBaseUrl.trim(),
+        unionName: values[NAME_FIELD].trim(),
+        mainBranchName: values[BRANCH_FIELD].trim(),
+        backendBaseUrl: values[URL_FIELD].trim(),
       })
       onSaved(saved)
     } catch (error) {
@@ -56,36 +59,50 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const fieldErrors = validateFields(name, backendBaseUrl)
+    const fieldErrors = validateFields(values)
     setErrors(fieldErrors)
     if (hasRegistrationErrors(fieldErrors)) {
-      const firstInvalid = fieldErrors[NAME_FIELD] === undefined ? URL_FIELD : NAME_FIELD
-      document.getElementById(fieldInputId(firstInvalid))?.focus()
+      const firstInvalid = EDITED_FIELDS.find((field) => fieldErrors[field] !== undefined)
+      if (firstInvalid !== undefined) {
+        document.getElementById(fieldInputId(firstInvalid))?.focus()
+      }
       return
     }
     void save()
   }
 
   return (
-    <Dialog title="Edit credit union" onClose={onClose} isDismissible={!isSaving}>
+    <Dialog title={`Edit ${creditUnion.name}`} onClose={onClose} isDismissible={!isSaving}>
       <form className={styles.body} onSubmit={handleSubmit} noValidate>
         {formMessage !== null && (
           <p className={styles.formMessage} role="alert">
             {formMessage}
           </p>
         )}
-        <TextField field={NAME_FIELD} label="Credit union name" value={name} error={errors[NAME_FIELD]} onChange={updateField} />
+        <TextField field={NAME_FIELD} label="Name" value={values[NAME_FIELD]} error={errors[NAME_FIELD]} onChange={updateField} />
+        <TextField
+          field={BRANCH_FIELD}
+          label="Main branch name"
+          value={values[BRANCH_FIELD]}
+          error={errors[BRANCH_FIELD]}
+          onChange={updateField}
+          autoComplete="off"
+        />
         <TextField
           field={URL_FIELD}
           label="Server address"
-          hint="Devices already set up switch to a new address the next time they start."
+          hint="Must start with https://."
           type="url"
           inputMode="url"
-          value={backendBaseUrl}
+          value={values[URL_FIELD]}
           error={errors[URL_FIELD]}
           onChange={updateField}
           autoComplete="off"
         />
+        <p className={styles.note}>
+          Phones and computers already set up pick up a new name or server address at their next check, within about 30
+          minutes.
+        </p>
         <div className={styles.actions}>
           <button type="button" className={controls.secondaryButton} onClick={onClose} disabled={isSaving}>
             Cancel
@@ -99,15 +116,13 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
   )
 }
 
-function validateFields(name: string, backendBaseUrl: string): RegistrationFieldErrors {
+function validateFields(values: Readonly<Record<string, string>>): RegistrationFieldErrors {
   const errors: Partial<Record<RegistrationField, string>> = {}
-  const nameError = validateRegistrationField(NAME_FIELD, name)
-  const urlError = validateRegistrationField(URL_FIELD, backendBaseUrl)
-  if (nameError !== undefined) {
-    errors[NAME_FIELD] = nameError
-  }
-  if (urlError !== undefined) {
-    errors[URL_FIELD] = urlError
+  for (const field of EDITED_FIELDS) {
+    const error = validateRegistrationField(field, values[field])
+    if (error !== undefined) {
+      errors[field] = error
+    }
   }
   return errors
 }

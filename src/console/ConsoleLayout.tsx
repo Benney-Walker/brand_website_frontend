@@ -1,15 +1,23 @@
-import { NavLink, Outlet } from 'react-router'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { BrandLogo } from '../components/BrandLogo'
+import { useProvisioningJobs } from '../provisioning/useProvisioningJobs'
 import { ROUTE_PATHS } from '../routes/routePaths'
+import { ConsoleNoticeSlotContext } from './ConsoleNoticeSlotContext'
 import styles from './ConsoleLayout.module.css'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
 
-// Top bar from Credit unions C ("Top bar and cards"), chosen by Ben on 2026-12-22.
+// Top bar from Credit unions C ("Top bar and cards") and Setups A, chosen by Ben on 2026-12-22.
 export function ConsoleLayout() {
   const { session, signOut } = useAuth()
+  const { pathname } = useLocation()
+  // Reloaded on every page change, so the count follows registrations and setups.
+  const { waitingJobs } = useProvisioningJobs(pathname)
+  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null)
+  const waitingCount = waitingJobs.length
 
   return (
     <div className={styles.shell}>
@@ -20,6 +28,16 @@ export function ConsoleLayout() {
             <NavLink to={ROUTE_PATHS.creditUnions} className={navLinkClass}>
               Credit unions
             </NavLink>
+            <NavLink to={ROUTE_PATHS.serverSetups} className={navLinkClass}>
+              Server setups
+              {waitingCount > 0 && (
+                <>
+                  <span className={styles.visuallyHidden}>, </span>
+                  <span className={styles.countBadge}>{waitingCount}</span>
+                  <span className={styles.visuallyHidden}> waiting</span>
+                </>
+              )}
+            </NavLink>
           </nav>
         </div>
         <div className={styles.account}>
@@ -29,8 +47,11 @@ export function ConsoleLayout() {
           </button>
         </div>
       </header>
+      <div ref={setNoticeSlot} />
       <main className={styles.content}>
-        <Outlet />
+        <ConsoleNoticeSlotContext value={noticeSlot}>
+          <Outlet />
+        </ConsoleNoticeSlotContext>
       </main>
     </div>
   )
