@@ -1,115 +1,113 @@
 .shell {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--color-background);
 }
 
-.sidebar {
-  position: sticky;
-  top: 0;
+.topBar {
   display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  height: 100dvh;
-  padding: 1.5rem 1rem;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 4rem;
+  padding: 0 clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--color-royal);
+}
+
+.brandAndNav {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
 }
 
 .nav {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  gap: 1.75rem;
 }
 
 .navLink {
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-control);
-  color: var(--color-muted);
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding: 0 0.25rem;
+  border-bottom: 3px solid transparent;
+  color: var(--color-tint);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .navLink:hover {
-  background: var(--color-background);
-  color: var(--color-text);
+  color: var(--color-on-brand);
 }
 
 .navLinkActive,
 .navLinkActive:hover {
-  background: var(--color-tint);
-  color: var(--color-royal);
-  font-weight: 600;
+  border-bottom-color: var(--color-on-brand);
+  color: var(--color-on-brand);
+}
+
+.navLink:focus-visible,
+.signOutButton:focus-visible {
+  outline: 2px solid var(--color-on-brand);
+  outline-offset: 2px;
 }
 
 .account {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.375rem;
-  margin-top: auto;
-  padding: 0 0.75rem;
+  align-items: center;
+  gap: 1rem;
 }
 
 .email {
-  font-size: var(--text-small);
-  color: var(--color-muted);
+  font-size: 0.8125rem;
+  color: var(--color-tint);
   overflow-wrap: anywhere;
 }
 
 .signOutButton {
-  padding: 0;
-  border: none;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-on-brand);
+  border-radius: var(--radius-control);
   background: none;
-  color: var(--color-royal);
+  color: var(--color-on-brand);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .signOutButton:hover {
-  text-decoration: underline;
+  background: var(--color-royal-hover);
 }
 
 .content {
-  min-width: 0;
+  max-width: 75rem;
+  margin: 0 auto;
   padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.5rem);
 }
 
-/* On narrow screens the sidebar becomes a bar across the top. */
+/* On narrow screens the logo and Sign out share the first row; the menu gets its own row below. */
 @media (max-width: 900px) {
-  .shell {
-    grid-template-columns: 1fr;
+  .topBar {
+    padding-top: 0.75rem;
   }
 
-  .sidebar {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.25rem;
-    height: auto;
-    padding: 0.875rem 1.25rem;
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  /* Logo and Sign out share the first row; the menu gets its own row below. */
-  .nav {
-    order: 3;
-    flex-direction: row;
-    width: 100%;
+  .brandAndNav {
+    display: contents;
   }
 
   .account {
     order: 2;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0;
-    margin-left: auto;
-    padding: 0;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .navLink {
+    min-height: 3rem;
   }
 
   .email {

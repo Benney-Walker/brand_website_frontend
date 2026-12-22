@@ -1,0 +1,80 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  padding: 2.5rem clamp(1.5rem, 4vw, 3.5rem);
+  background: var(--color-royal);
+  color: var(--color-on-brand);
+}
+
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.headline {
+  max-width: 29rem;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.preview {
+  max-width: 27.5rem;
+  padding: 1rem 1.25rem 0.25rem;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.previewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 0.75rem;
+}
+
+.previewTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.previewCount {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+}
+
+.previewName {
+  font-weight: 600;
+}
+
+.tagline {
+  font-size: 0.875rem;
+  color: var(--color-tint);
+}
+
+/* On narrow screens the panel shrinks to a band with the logo, so the form comes first. */
+@media (max-width: 900px) {
+  .panel {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .middle,
+  .tagline {
+    display: none;
+  }
+}

@@ -16,3 +16,7 @@
   letter-spacing: -0.01em;
   color: var(--color-text);
 }
+
+.nameLight {
+  color: var(--color-on-brand);
+}

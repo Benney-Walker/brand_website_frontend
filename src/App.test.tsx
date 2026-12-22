@@ -22,7 +22,7 @@ describe('staff sign-in', () => {
   it('sends signed-out visitors to the login page', async () => {
     renderAppAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to the staff console' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('signs a staff member in and opens the credit unions page', async () => {
@@ -82,7 +82,7 @@ describe('staff sign-in', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to the staff console' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(window.sessionStorage.length).toBe(0)
   })
 

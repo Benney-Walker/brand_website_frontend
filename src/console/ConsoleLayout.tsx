@@ -4,29 +4,31 @@ import { BrandLogo } from '../components/BrandLogo'
 import { ROUTE_PATHS } from '../routes/routePaths'
 import styles from './ConsoleLayout.module.css'
 
-// Layout A ("Sidebar and table"), chosen by Ben on 2026-12-05.
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+
+// Top bar from Credit unions C ("Top bar and cards"), chosen by Ben on 2026-12-22.
 export function ConsoleLayout() {
   const { session, signOut } = useAuth()
 
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <BrandLogo />
-        <nav className={styles.nav} aria-label="Console">
-          <NavLink
-            to={ROUTE_PATHS.creditUnions}
-            className={({ isActive }) => (isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink)}
-          >
-            Credit unions
-          </NavLink>
-        </nav>
+      <header className={styles.topBar}>
+        <div className={styles.brandAndNav}>
+          <BrandLogo tone="light" />
+          <nav className={styles.nav} aria-label="Console">
+            <NavLink to={ROUTE_PATHS.creditUnions} className={navLinkClass}>
+              Credit unions
+            </NavLink>
+          </nav>
+        </div>
         <div className={styles.account}>
           <span className={styles.email}>{session?.email}</span>
           <button type="button" className={styles.signOutButton} onClick={signOut}>
             Sign out
           </button>
         </div>
-      </aside>
+      </header>
       <main className={styles.content}>
         <Outlet />
       </main>

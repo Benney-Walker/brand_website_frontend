@@ -52,8 +52,8 @@ export function LoginForm() {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate aria-describedby={formError === null ? undefined : FORM_ERROR_ID}>
-      <h1 className={styles.heading}>Sign in to the staff console</h1>
-      <p className={styles.intro}>Manage credit unions, setup codes and devices.</p>
+      <h1 className={styles.heading}>Sign in</h1>
+      <p className={styles.intro}>Staff console, for Bynex Labs staff only.</p>
 
       {formError !== null && (
         <p id={FORM_ERROR_ID} className={styles.formError} role="alert">
