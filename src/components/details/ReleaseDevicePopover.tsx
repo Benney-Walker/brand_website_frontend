@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
-import { ApiError } from '../../api/ApiError'
+import { hasErrorCode } from '../../api/hasErrorCode'
 import { SessionExpiredError } from '../../auth/SessionExpiredError'
 import { useAuth } from '../../auth/useAuth'
 import { actionErrorMessage } from '../../creditUnions/actionErrorMessage'
@@ -7,7 +7,6 @@ import { releaseDevice } from '../../devices/deviceApi'
 import type { ReleaseDevicePopoverProps } from './ReleaseDevicePopoverProps'
 import styles from './ReleaseDevicePopover.module.css'
 
-const HTTP_CONFLICT = 409
 const ALREADY_RELEASED_MESSAGE = 'It was already released. Reload the page to see the latest.'
 
 // Release C ("A small pop-up by the button"), chosen by Ben on 2026-12-22. It opens next to
@@ -39,7 +38,9 @@ export function ReleaseDevicePopover({ device, onClose, onReleased }: ReleaseDev
     } catch (error) {
       console.warn('Releasing the device failed', error)
       if (!(error instanceof SessionExpiredError)) {
-        setErrorMessage(isAlreadyReleased(error) ? ALREADY_RELEASED_MESSAGE : actionErrorMessage(error))
+        setErrorMessage(
+          hasErrorCode(error, 'DEVICE_ALREADY_RELEASED') ? ALREADY_RELEASED_MESSAGE : actionErrorMessage(error),
+        )
       }
       setIsReleasing(false)
     }
@@ -81,8 +82,4 @@ export function ReleaseDevicePopover({ device, onClose, onReleased }: ReleaseDev
       </div>
     </div>
   )
-}
-
-function isAlreadyReleased(error: unknown): boolean {
-  return error instanceof ApiError && error.status === HTTP_CONFLICT
 }

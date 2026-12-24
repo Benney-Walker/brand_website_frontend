@@ -1,15 +1,16 @@
 import type { CreditUnion } from './CreditUnion'
 
 export const SERVER_STATE_LABELS = {
-  online: 'Online',
-  offline: 'Offline',
+  upToDate: 'Up to date',
+  missedChange: 'Missed the last change',
   notSetUp: 'Not set up',
 } as const
 
-// Whether the credit union's own server is reachable, as the backend last saw it.
+// backendStatus says whether the credit union's own server got the last status command
+// (ONLINE) or not (OFFLINE), as Ben approved on 24 Dec. It is not a live up-or-down check.
 export function serverStateLabel(creditUnion: CreditUnion): string {
   if (!creditUnion.isProvisioned) {
     return SERVER_STATE_LABELS.notSetUp
   }
-  return creditUnion.backendStatus === 'ONLINE' ? SERVER_STATE_LABELS.online : SERVER_STATE_LABELS.offline
+  return creditUnion.backendStatus === 'ONLINE' ? SERVER_STATE_LABELS.upToDate : SERVER_STATE_LABELS.missedChange
 }

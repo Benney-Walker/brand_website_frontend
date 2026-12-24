@@ -11,6 +11,7 @@ export async function requestJson<TResponse>(request: JsonRequest): Promise<TRes
     method: request.method,
     headers: buildHeaders(request),
     body: request.body === undefined ? undefined : JSON.stringify(request.body),
+    credentials: request.withCredentials === true ? 'include' : 'same-origin',
   })
   if (!response.ok) {
     throw new ApiError(response.status, await readErrorBody(response))
@@ -21,8 +22,9 @@ export async function requestJson<TResponse>(request: JsonRequest): Promise<TRes
   return (await response.json()) as TResponse
 }
 
-export function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
-  return requestJson<TResponse>({ method: 'POST', path, body })
+// For the sign-in calls: the browser sends and stores the refresh-token cookie with these.
+export function postWithCredentials<TResponse>(path: string, body?: unknown): Promise<TResponse> {
+  return requestJson<TResponse>({ method: 'POST', path, body, withCredentials: true })
 }
 
 function buildHeaders(request: JsonRequest): Record<string, string> {

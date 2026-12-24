@@ -1,122 +1,139 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/ApiError'
 import { mockApiRoutes } from '../test/mockApiRoutes'
-import { futureExpirySeconds, staffTokens } from '../test/staffTokens'
+import { futureExpirySeconds } from '../test/staffTokens'
 import type { AuthSession } from './AuthSession'
 import type { SessionAccess } from './SessionAccess'
 import { SessionExpiredError } from './SessionExpiredError'
 import { sendAuthorizedRequest } from './sendAuthorizedRequest'
 
 const LIST_PATH = '/api/v1/credit-unions'
-const REFRESH_PATH = '/api/v1/auth/refresh'
 const MILLIS_PER_SECOND = 1000
 
-function sessionAccessWith(session: AuthSession | null) {
+function sessionWithToken(accessToken: string, expiresAtMs = futureExpirySeconds() * MILLIS_PER_SECOND): AuthSession {
+  return { email: 'kofi@bynexlabs.com', accessToken, accessTokenExpiresAtMs: expiresAtMs }
+}
+
+function sessionAccessWith(session: AuthSession | null, renewed: AuthSession | Error = sessionWithToken('renewed-access')) {
   let current = session
-  const access: SessionAccess = {
+  const access = {
     getSession: () => current,
-    replaceSession: vi.fn((next: AuthSession) => {
-      current = next
+    renewSession: vi.fn(async () => {
+      if (renewed instanceof Error) {
+        throw renewed
+      }
+      current = renewed
+      return renewed
     }),
     endSession: vi.fn(() => {
       current = null
     }),
+    // Lets a test stand in for another request that renewed the token meanwhile.
+    setCurrent: (next: AuthSession) => {
+      current = next
+    },
   }
-  return access
+  return access satisfies SessionAccess
 }
 
-function validSession(): AuthSession {
-  return {
-    email: 'kofi@bynexlabs.com',
-    accessToken: 'valid-access',
-    refreshToken: 'valid-refresh',
-    accessTokenExpiresAtMs: futureExpirySeconds() * MILLIS_PER_SECOND,
-  }
+function authorizationHeaders(fetchMock: ReturnType<typeof vi.fn>): (string | undefined)[] {
+  return fetchMock.mock.calls.map((call) => ((call[1] as RequestInit).headers as Record<string, string>).Authorization)
 }
 
-function authorizationHeaderOf(call: unknown[]): string | undefined {
-  const init = call[1] as RequestInit
-  return (init.headers as Record<string, string>).Authorization
+function listAnswering(...statuses: number[]) {
+  let call = 0
+  const fetchMock = vi.fn(async () => {
+    const status = statuses[Math.min(call, statuses.length - 1)]
+    call += 1
+    return new Response(status === 200 ? '[]' : '{}', { status })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
 }
 
 describe('sendAuthorizedRequest', () => {
-  it('sends the access token as a Bearer header', async () => {
+  it('sends the access token as a Bearer header, without cookies', async () => {
     const fetchMock = mockApiRoutes([{ method: 'GET', path: LIST_PATH, status: 200, body: [] }])
 
-    await sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, sessionAccessWith(validSession()))
+    await sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, sessionAccessWith(sessionWithToken('valid-access')))
 
-    expect(authorizationHeaderOf(fetchMock.mock.calls[0])).toBe('Bearer valid-access')
+    expect(authorizationHeaders(fetchMock)).toEqual(['Bearer valid-access'])
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ credentials: 'same-origin' }))
   })
 
   it('renews the session once after a 401 and retries with the new token', async () => {
-    const renewedTokens = staffTokens(['ADMIN'], 'renewed-refresh')
-    let listCalls = 0
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input).endsWith(REFRESH_PATH)) {
-        return new Response(JSON.stringify(renewedTokens), { status: 200 })
-      }
-      listCalls += 1
-      return listCalls === 1 ? new Response('{}', { status: 401 }) : new Response('[]', { status: 200 })
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    const access = sessionAccessWith(validSession())
+    const fetchMock = listAnswering(401, 200)
+    const access = sessionAccessWith(sessionWithToken('old-access'))
 
     await sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)
 
-    expect(access.replaceSession).toHaveBeenCalledOnce()
-    expect(authorizationHeaderOf(fetchMock.mock.calls[2])).toBe(`Bearer ${renewedTokens.accessToken}`)
+    expect(access.renewSession).toHaveBeenCalledTimes(1)
+    expect(authorizationHeaders(fetchMock)).toEqual(['Bearer old-access', 'Bearer renewed-access'])
   })
 
-  it('renews an expired token before sending', async () => {
-    const fetchMock = mockApiRoutes([
-      { method: 'POST', path: REFRESH_PATH, status: 200, body: staffTokens() },
-      { method: 'GET', path: LIST_PATH, status: 200, body: [] },
-    ])
-    const access = sessionAccessWith({ ...validSession(), accessTokenExpiresAtMs: 0 })
+  it('uses a token another request already renewed instead of refreshing again', async () => {
+    const access = sessionAccessWith(sessionWithToken('old-access'))
+    let call = 0
+    const fetchMock = vi.fn(async () => {
+      call += 1
+      if (call === 1) {
+        access.setCurrent(sessionWithToken('fresh-from-elsewhere'))
+        return new Response('{}', { status: 401 })
+      }
+      return new Response('[]', { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
 
     await sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)
 
-    expect(String(fetchMock.mock.calls[0][0])).toContain(REFRESH_PATH)
-    expect(access.replaceSession).toHaveBeenCalledOnce()
+    expect(access.renewSession).not.toHaveBeenCalled()
+    expect(authorizationHeaders(fetchMock)).toEqual(['Bearer old-access', 'Bearer fresh-from-elsewhere'])
+  })
+
+  it('renews a token that is about to expire before sending', async () => {
+    const fetchMock = listAnswering(200)
+    const access = sessionAccessWith(sessionWithToken('expiring-access', Date.now()))
+
+    await sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)
+
+    expect(access.renewSession).toHaveBeenCalledTimes(1)
+    expect(authorizationHeaders(fetchMock)).toEqual(['Bearer renewed-access'])
   })
 
   it('ends the session when the renewal is refused', async () => {
-    mockApiRoutes([
-      { method: 'GET', path: LIST_PATH, status: 401, body: {} },
-      { method: 'POST', path: REFRESH_PATH, status: 401, body: { code: 'INVALID_TOKEN' } },
-    ])
-    const access = sessionAccessWith(validSession())
+    listAnswering(401)
+    const access = sessionAccessWith(sessionWithToken('old-access'), new ApiError(401, { code: 'INVALID_REFRESH_TOKEN' }))
 
     await expect(sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)).rejects.toBeInstanceOf(
       SessionExpiredError,
     )
-    expect(access.endSession).toHaveBeenCalledOnce()
+    expect(access.endSession).toHaveBeenCalled()
   })
 
   it('ends the session when even a renewed token is refused', async () => {
-    mockApiRoutes([
-      { method: 'GET', path: LIST_PATH, status: 401, body: {} },
-      { method: 'POST', path: REFRESH_PATH, status: 200, body: staffTokens() },
-    ])
-    const access = sessionAccessWith(validSession())
+    listAnswering(401, 401)
+    const access = sessionAccessWith(sessionWithToken('old-access'))
 
     await expect(sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)).rejects.toBeInstanceOf(
       SessionExpiredError,
     )
-    expect(access.endSession).toHaveBeenCalledOnce()
+    expect(access.endSession).toHaveBeenCalled()
   })
 
   it('passes other errors through unchanged', async () => {
-    mockApiRoutes([{ method: 'GET', path: LIST_PATH, status: 500, body: { message: 'boom' } }])
+    listAnswering(500)
+    const access = sessionAccessWith(sessionWithToken('valid-access'))
 
-    await expect(
-      sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, sessionAccessWith(validSession())),
-    ).rejects.toBeInstanceOf(ApiError)
+    await expect(sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, access)).rejects.toMatchObject({ status: 500 })
+    expect(access.renewSession).not.toHaveBeenCalled()
   })
 
   it('refuses to send without a session', async () => {
-    await expect(sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, sessionAccessWith(null))).rejects.toBeInstanceOf(
-      SessionExpiredError,
-    )
+    const fetchMock = listAnswering(200)
+
+    await expect(
+      sendAuthorizedRequest({ method: 'GET', path: LIST_PATH }, sessionAccessWith(null)),
+    ).rejects.toBeInstanceOf(SessionExpiredError)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

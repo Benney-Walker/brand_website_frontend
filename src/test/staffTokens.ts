@@ -9,10 +9,9 @@ export function futureExpirySeconds(): number {
   return Math.floor(Date.now() / MILLIS_PER_SECOND) + FIFTEEN_MINUTES_SECONDS
 }
 
-export function staffTokens(roles: string[] = ['ADMIN'], refreshToken = 'refresh-token') {
+export function staffTokens() {
   return {
-    accessToken: makeAccessToken({ sub: STAFF_EMAIL, roles, exp: futureExpirySeconds() }),
-    refreshToken,
+    accessToken: makeAccessToken({ sub: STAFF_EMAIL, roles: ['ADMIN'], exp: futureExpirySeconds() }),
     accessTokenExpiresInSeconds: FIFTEEN_MINUTES_SECONDS,
   }
 }

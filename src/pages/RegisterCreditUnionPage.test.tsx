@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { REGISTRATION_MESSAGES } from '../creditUnions/registration/mapRegistrationError'
 import { API_PATHS } from '../test/apiPaths'
 import { makeProvisioningJob } from '../test/makeProvisioningJob'
 import { mockApiRoutes } from '../test/mockApiRoutes'
@@ -121,7 +122,7 @@ describe('register credit union', () => {
         method: 'POST',
         path: API_PATHS.attempts('job-tarkwa'),
         status: 502,
-        body: { status: 502, code: 'BAD_GATEWAY', message: 'The credit union backend failed with HTTP 503' },
+        body: { status: 502, code: 'CREDIT_UNION_BACKEND_ERROR', message: 'The credit union backend failed with HTTP 503' },
       },
     ])
     const user = userEvent.setup()
@@ -158,14 +159,14 @@ describe('register credit union', () => {
     expect(screen.getByRole('heading', { name: 'Credit union' })).toBeInTheDocument()
   })
 
-  it('shows the server’s sentence for a name that is taken', async () => {
+  it('sends the admin back to the email field when that email is taken', async () => {
     seedStaffSession()
     mockApiRoutes([
       {
         method: 'POST',
         path: API_PATHS.provisioningJobs,
         status: 409,
-        body: { status: 409, code: 'CONFLICT', message: 'A credit union named TARKWA CREDIT UNION already exists' },
+        body: { status: 409, code: 'EMAIL_ALREADY_REGISTERED', message: 'An account with email ama@example.com already exists' },
       },
       { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [] },
     ])
@@ -176,6 +177,7 @@ describe('register credit union', () => {
     await fillAdministratorStep(user)
     await user.click(await screen.findByRole('button', { name: 'Register credit union' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('A credit union named TARKWA CREDIT UNION already exists')
+    expect(await screen.findByText(REGISTRATION_MESSAGES.emailTaken)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Administrator' })).toBeInTheDocument()
   })
 })

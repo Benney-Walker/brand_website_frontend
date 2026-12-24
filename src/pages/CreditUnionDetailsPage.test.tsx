@@ -36,7 +36,7 @@ describe('credit union details page', () => {
     openDetails()
 
     expect(await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION', level: 1 })).toBeInTheDocument()
-    expect(screen.getByText('Online')).toBeInTheDocument()
+    expect(screen.getByText('Up to date')).toBeInTheDocument()
     expect(screen.getByText('TARKWA, Tarkwa, Western Region')).toBeInTheDocument()
     expect(screen.getByText('AMA MENSAH, 0241234567')).toBeInTheDocument()
     expect(await screen.findByText('2 active, 1 released')).toBeInTheDocument()
@@ -162,8 +162,8 @@ describe('credit union details page', () => {
   it('says when the credit union does not exist', async () => {
     seedStaffSession()
     mockApiRoutes([
-      { method: 'GET', path: API_PATHS.creditUnion('cu-gone'), status: 404, body: { status: 404, code: 'NOT_FOUND' } },
-      { method: 'GET', path: API_PATHS.devices('cu-gone'), status: 404, body: { status: 404 } },
+      { method: 'GET', path: API_PATHS.creditUnion('cu-gone'), status: 404, body: { status: 404, code: 'RESOURCE_NOT_FOUND' } },
+      { method: 'GET', path: API_PATHS.devices('cu-gone'), status: 404, body: { status: 404, code: 'RESOURCE_NOT_FOUND' } },
       { method: 'GET', path: API_PATHS.provisioningJobs, status: 200, body: [] },
     ])
     renderAppAt('/credit-unions/cu-gone')

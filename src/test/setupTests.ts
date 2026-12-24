@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { setRefreshCookie } from './refreshCookie'
 
 beforeEach(() => {
   // Expected failures log warnings by design; keep test output readable.
@@ -9,7 +10,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  window.sessionStorage.clear()
+  setRefreshCookie(false)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

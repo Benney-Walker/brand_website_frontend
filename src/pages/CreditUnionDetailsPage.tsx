@@ -10,10 +10,12 @@ import { MoreMenu } from '../components/details/MoreMenu'
 import type { MoreMenuItem } from '../components/details/MoreMenuItem'
 import { NewSetupCodeDialog } from '../components/details/NewSetupCodeDialog'
 import type { OpenDialog } from '../components/details/OpenDialog'
+import type { PageNotice } from '../components/details/PageNotice'
 import { StatusBadge } from '../components/StatusBadge'
 import type { CreditUnion } from '../creditUnions/CreditUnion'
 import { describeCreditUnionStatus } from '../creditUnions/describeCreditUnionStatus'
 import { formatDate } from '../creditUnions/formatDate'
+import { statusChangeNotice } from '../creditUnions/statusChangeNotice'
 import { useCreditUnion } from '../creditUnions/useCreditUnion'
 import type { Device } from '../devices/Device'
 import { useDevices } from '../devices/useDevices'
@@ -27,17 +29,20 @@ export function CreditUnionDetailsPage() {
   const { creditUnion, isLoading, loadError, isMissing, replaceCreditUnion, reload } = useCreditUnion(creditUnionId)
   const devicesState = useDevices(creditUnionId)
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<PageNotice | null>(null)
 
   const handleStatusChanged = (updated: CreditUnion) => {
     replaceCreditUnion(updated)
     setOpenDialog(null)
-    setNotice(updated.status === 'DEACTIVATED' ? `${updated.name} deactivated.` : `${updated.name} activated.`)
+    setNotice(statusChangeNotice(updated))
   }
 
   const handleDeviceReleased = (device: Device) => {
     devicesState.replaceDevice(device)
-    setNotice(`${device.deviceName} released. Its app shows the setup screen within about 30 minutes, or when it next starts.`)
+    setNotice({
+      text: `${device.deviceName} released. Its app shows the setup screen within about 30 minutes, or when it next starts.`,
+      tone: 'success',
+    })
   }
 
   if (isLoading) {
@@ -106,8 +111,8 @@ export function CreditUnionDetailsPage() {
         </div>
       </header>
 
-      <p className={styles.notice} role="status">
-        {notice}
+      <p className={notice?.tone === 'warning' ? `${styles.notice} ${styles.noticeWarning}` : styles.notice} role="status">
+        {notice?.text}
       </p>
 
       <FactsStrip creditUnion={creditUnion} />
@@ -121,7 +126,7 @@ export function CreditUnionDetailsPage() {
           onSaved={(saved) => {
             replaceCreditUnion(saved)
             setOpenDialog(null)
-            setNotice('Changes saved.')
+            setNotice({ text: 'Changes saved.', tone: 'success' })
           }}
         />
       )}

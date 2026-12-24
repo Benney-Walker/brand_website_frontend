@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from 'react'
 import { ApiError } from '../../api/ApiError'
+import { hasErrorCode } from '../../api/hasErrorCode'
 import { SessionExpiredError } from '../../auth/SessionExpiredError'
 import { useAuth } from '../../auth/useAuth'
 import { actionErrorMessage } from '../../creditUnions/actionErrorMessage'
@@ -11,6 +12,7 @@ import styles from './DialogContent.module.css'
 
 // Mirrors the backend's @NotBlank and @Size(max = 500) on the reason.
 const REASON_MAX_LENGTH = 500
+const REASON_MISSING_MESSAGE = 'Enter the reason for deactivating it.'
 const HTTP_BAD_REQUEST = 400
 
 export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivated }: DeactivateCreditUnionDialogProps) {
@@ -41,6 +43,10 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
   }
 
   const showFailure = (error: unknown) => {
+    if (hasErrorCode(error, 'DEACTIVATION_REASON_REQUIRED')) {
+      setReasonError(REASON_MISSING_MESSAGE)
+      return
+    }
     const message = error instanceof ApiError && error.status === HTTP_BAD_REQUEST ? error.body?.message : undefined
     if (typeof message === 'object' && message !== null && 'reason' in message) {
       setReasonError(message.reason)
@@ -115,7 +121,7 @@ export function DeactivateCreditUnionDialog({ creditUnion, onClose, onDeactivate
 
 function validateReason(reason: string): string | null {
   if (reason.length === 0) {
-    return 'Enter the reason for deactivating it.'
+    return REASON_MISSING_MESSAGE
   }
   return reason.length > REASON_MAX_LENGTH ? `Keep the reason to ${REASON_MAX_LENGTH} characters or fewer.` : null
 }

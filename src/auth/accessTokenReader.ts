@@ -1,8 +1,6 @@
 import type { AccessTokenClaims } from './AccessTokenClaims'
 import { InvalidAccessTokenError } from './InvalidAccessTokenError'
 
-// The backend checks hasAuthority("ADMIN"): the raw name, no ROLE_ prefix.
-const ADMIN_AUTHORITY = 'ADMIN'
 const JWT_PART_COUNT = 3
 const PAYLOAD_PART_INDEX = 1
 const BASE64_BLOCK_LENGTH = 4
@@ -16,10 +14,6 @@ export function readAccessTokenClaims(accessToken: string): AccessTokenClaims {
     throw new InvalidAccessTokenError('Access token is not a JWT')
   }
   return toClaims(parsePayload(parts[PAYLOAD_PART_INDEX]))
-}
-
-export function hasAdminRole(claims: AccessTokenClaims): boolean {
-  return claims.roles.includes(ADMIN_AUTHORITY)
 }
 
 export function expiryTimeMs(claims: AccessTokenClaims): number {

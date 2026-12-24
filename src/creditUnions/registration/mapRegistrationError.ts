@@ -14,6 +14,7 @@ export const REGISTRATION_MESSAGES = {
   nameTaken: 'Another credit union already has this name.',
   urlTaken: 'Another credit union already uses this server address. Each credit union needs its own.',
   urlInvalid: 'Enter a full address starting with https://.',
+  emailTaken: 'An account already uses this email. Enter a different one.',
   conflict: 'Another credit union already uses some of these details.',
   forbidden: 'Your account doesn’t have staff access.',
   notFound: 'This credit union no longer exists. Go back to the list to see the latest.',
@@ -24,12 +25,13 @@ export const REGISTRATION_MESSAGES = {
 
 const KNOWN_FIELDS = new Set<string>(Object.keys(EMPTY_REGISTRATION_VALUES))
 
-// Specific codes come back with backend branch E; until then `code` is the HTTP status name
-// and the status plus the server's own sentence are used instead.
+// Codes that point at one field (company backend D.5). Other 400s and 409s show the server's
+// own sentence, which names the problem.
 const FIELD_ERRORS_BY_CODE: Readonly<Record<string, RegistrationFieldErrors>> = {
   CREDIT_UNION_NAME_TAKEN: { 'creditUnion.unionName': REGISTRATION_MESSAGES.nameTaken },
   BACKEND_URL_TAKEN: { 'creditUnion.backendBaseUrl': REGISTRATION_MESSAGES.urlTaken },
   INVALID_BACKEND_URL: { 'creditUnion.backendBaseUrl': REGISTRATION_MESSAGES.urlInvalid },
+  EMAIL_ALREADY_REGISTERED: { 'administrator.email': REGISTRATION_MESSAGES.emailTaken },
 }
 
 // Used for registering and for editing: both send the same credit union details.

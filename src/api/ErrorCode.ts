@@ -1,0 +1,21 @@
+// The `code` in the backend's error body (its ErrorCode enum, approved 24 Dec). The backend
+// never renames a code once clients use it, so the website branches on these, not on English text.
+export type ErrorCode =
+  | 'CREDIT_UNION_NAME_TAKEN'
+  | 'BACKEND_URL_TAKEN'
+  | 'INVALID_BACKEND_URL'
+  | 'EMAIL_ALREADY_REGISTERED'
+  | 'DEACTIVATION_REASON_REQUIRED'
+  | 'CREDIT_UNION_NOT_PROVISIONED'
+  | 'JOB_ALREADY_PROVISIONED'
+  | 'DEVICE_ALREADY_RELEASED'
+  | 'CREDIT_UNION_BACKEND_ERROR'
+  | 'PROVISIONING_NOT_CONFIGURED'
+  | 'INVALID_CREDENTIALS'
+  | 'ACCOUNT_NOT_ACTIVE'
+  | 'INVALID_REFRESH_TOKEN'
+  | 'SIGN_IN_REQUIRED'
+  | 'ACCESS_DENIED'
+  | 'RESOURCE_NOT_FOUND'
+  | 'DATA_CONFLICT'
+  | 'INTERNAL_ERROR'

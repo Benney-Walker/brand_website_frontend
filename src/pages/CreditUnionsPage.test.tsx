@@ -8,6 +8,7 @@ import { makeProvisioningJob } from '../test/makeProvisioningJob'
 import { mockApiRoutes } from '../test/mockApiRoutes'
 import { renderAppAt } from '../test/renderAppAt'
 import { seedStaffSession } from '../test/seedStaffSession'
+import { staffTokens } from '../test/staffTokens'
 
 const CREDIT_UNIONS = [
   makeCreditUnion(),
@@ -40,7 +41,7 @@ describe('credit unions page', () => {
 
     expect(screen.getByText('3 registered: 1 active, 1 deactivated, 1 not set up')).toBeInTheDocument()
     expect(within(tarkwaCard).getByText('AMA MENSAH')).toBeInTheDocument()
-    expect(within(tarkwaCard).getByText('Online')).toBeInTheDocument()
+    expect(within(tarkwaCard).getByText('Up to date')).toBeInTheDocument()
     expect(within(tarkwaCard).getByText(STATUS_LABELS.active)).toBeInTheDocument()
     expect(within(tarkwaCard).getByText('5 Dec 2026')).toBeInTheDocument()
     expect(tarkwaCard).toHaveAttribute('href', '/credit-unions/cu-tarkwa')
@@ -87,6 +88,9 @@ describe('credit unions page', () => {
       vi.fn(async (input: RequestInfo | URL) => {
         if (String(input).endsWith(API_PATHS.provisioningJobs)) {
           return new Response('[]', { status: 200 })
+        }
+        if (String(input).endsWith(API_PATHS.refresh)) {
+          return new Response(JSON.stringify(staffTokens()), { status: 200 })
         }
         listCalls += 1
         return listCalls === 1

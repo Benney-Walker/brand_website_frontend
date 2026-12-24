@@ -5,6 +5,7 @@ import { BrandLogo } from '../components/BrandLogo'
 import { useProvisioningJobs } from '../provisioning/useProvisioningJobs'
 import { ROUTE_PATHS } from '../routes/routePaths'
 import { ConsoleNoticeSlotContext } from './ConsoleNoticeSlotContext'
+import { useSignOut } from './useSignOut'
 import styles from './ConsoleLayout.module.css'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -12,7 +13,8 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 // Top bar from Credit unions C ("Top bar and cards") and Setups A, chosen by Ben on 2026-12-22.
 export function ConsoleLayout() {
-  const { session, signOut } = useAuth()
+  const { session } = useAuth()
+  const { signOut, isSigningOut, errorMessage: signOutError } = useSignOut()
   const { pathname } = useLocation()
   // Reloaded on every page change, so the count follows registrations and setups.
   const { waitingJobs } = useProvisioningJobs(pathname)
@@ -42,11 +44,22 @@ export function ConsoleLayout() {
         </div>
         <div className={styles.account}>
           <span className={styles.email}>{session?.email}</span>
-          <button type="button" className={styles.signOutButton} onClick={signOut}>
-            Sign out
+          <button
+            type="button"
+            className={styles.signOutButton}
+            onClick={signOut}
+            disabled={isSigningOut}
+            aria-busy={isSigningOut}
+          >
+            {isSigningOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </header>
+      {signOutError !== null && (
+        <p className={styles.signOutError} role="alert">
+          {signOutError}
+        </p>
+      )}
       <div ref={setNoticeSlot} />
       <main className={styles.content}>
         <ConsoleNoticeSlotContext value={noticeSlot}>

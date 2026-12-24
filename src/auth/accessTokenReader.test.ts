@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeAccessToken } from '../test/makeAccessToken'
-import { expiryTimeMs, hasAdminRole, readAccessTokenClaims } from './accessTokenReader'
+import { expiryTimeMs, readAccessTokenClaims } from './accessTokenReader'
 import { InvalidAccessTokenError } from './InvalidAccessTokenError'
 
 const EXPIRY_SECONDS = 1_765_000_000
@@ -36,15 +36,6 @@ describe('readAccessTokenClaims', () => {
     const token = makeAccessToken({ sub: 'kofi@bynexlabs.com', roles: [] })
 
     expect(() => readAccessTokenClaims(token)).toThrow(InvalidAccessTokenError)
-  })
-})
-
-describe('hasAdminRole', () => {
-  it('is true only for ADMIN', () => {
-    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ADMIN'], exp: EXPIRY_SECONDS })).toBe(true)
-    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ROLE_CLIENT'], exp: EXPIRY_SECONDS })).toBe(false)
-    // The old prefixed name is not the backend's authority any more.
-    expect(hasAdminRole({ sub: 'a@b.co', roles: ['ROLE_ADMIN'], exp: EXPIRY_SECONDS })).toBe(false)
   })
 })
 

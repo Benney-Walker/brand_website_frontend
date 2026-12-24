@@ -1,16 +1,16 @@
 import { ApiError } from '../api/ApiError'
 import { requestJson } from '../api/httpClient'
 import type { JsonRequest } from '../api/JsonRequest'
-import { requestTokenRefresh } from './authApi'
 import type { AuthSession } from './AuthSession'
 import type { SessionAccess } from './SessionAccess'
 import { SessionExpiredError } from './SessionExpiredError'
-import { createStaffSession, isAccessTokenExpired } from './staffSession'
+import { isAccessTokenExpired } from './staffSession'
 
 const HTTP_UNAUTHORIZED = 401
 
-// Adds the access token, renews it when it has expired or the server rejects it, and ends the
-// session when renewal fails. A request is retried at most once, so a broken token can't loop.
+// Adds the access token, renews it shortly before it expires or when the server rejects it,
+// and ends the session when renewal fails. A request is retried at most once, so a broken
+// token can't loop.
 export async function sendAuthorizedRequest<TResponse>(
   request: Omit<JsonRequest, 'accessToken'>,
   sessionAccess: SessionAccess,
@@ -22,7 +22,7 @@ export async function sendAuthorizedRequest<TResponse>(
     if (!isUnauthorized(error)) {
       throw error
     }
-    const renewed = await renewSession(session, sessionAccess)
+    const renewed = await sessionAfterRejection(session, sessionAccess)
     return retryWithRenewedSession<TResponse>(request, renewed, sessionAccess)
   }
 }
@@ -50,16 +50,24 @@ async function currentValidSession(sessionAccess: SessionAccess): Promise<AuthSe
     throw new SessionExpiredError()
   }
   if (isAccessTokenExpired(session, Date.now())) {
-    return renewSession(session, sessionAccess)
+    return renewSession(sessionAccess)
   }
   return session
 }
 
-async function renewSession(session: AuthSession, sessionAccess: SessionAccess): Promise<AuthSession> {
+// Another request may have renewed the token while this one was out; then that token is used
+// instead of refreshing again.
+function sessionAfterRejection(rejected: AuthSession, sessionAccess: SessionAccess): Promise<AuthSession> {
+  const latest = sessionAccess.getSession()
+  if (latest !== null && latest.accessToken !== rejected.accessToken) {
+    return Promise.resolve(latest)
+  }
+  return renewSession(sessionAccess)
+}
+
+async function renewSession(sessionAccess: SessionAccess): Promise<AuthSession> {
   try {
-    const renewed = createStaffSession(await requestTokenRefresh(session.refreshToken))
-    sessionAccess.replaceSession(renewed)
-    return renewed
+    return await sessionAccess.renewSession()
   } catch (error) {
     sessionAccess.endSession()
     throw new SessionExpiredError({ cause: error })

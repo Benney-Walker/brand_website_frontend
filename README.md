@@ -18,10 +18,12 @@ npm run dev                  # http://localhost:5173
 
 The backend only accepts browser calls from origins in its `CORS_ALLOWED_ORIGINS` setting.
 Its default is `http://localhost:5173`, which matches `npm run dev`. For any other address
-(another port, staging or production), add that origin to the backend's setting.
+(another port, staging or production), add that exact origin to the backend's setting. The
+refresh and sign-out calls are also refused (403 `ACCESS_DENIED`) from any other origin; the
+website then logs a console error naming `CORS_ALLOWED_ORIGINS`.
 
 Sign in with a staff (ADMIN) account. The backend creates the first one at startup from its
-environment variables (see the backend README). Client accounts are refused.
+environment variables (see the backend README).
 
 ## Scripts
 
@@ -42,26 +44,37 @@ environment variables (see the backend README). Client accounts are refused.
 
 ## How sign-in works
 
-1. The login form checks the fields, then calls `POST /api/v1/auth/login` with `{ email, password }`.
-2. The backend answers with an access token (15 min) and a refresh token (7 days).
-3. The website reads the access token's `roles` claim. Without `ADMIN` it refuses the account and
-   stores nothing.
-4. The session is kept in `sessionStorage`, so it ends when the tab is closed.
-5. After a page reload, an expired access token is swapped for a new one via
-   `POST /api/v1/auth/refresh`. If that fails, the user signs in again.
+Company backend Part F (24 Dec): the refresh token is an HttpOnly cookie, so page scripts can't read it.
 
-The browser never checks token signatures (it can't hold the secret). Role checks here only
-decide what to show. The backend enforces the `ADMIN` authority on every admin call.
+1. The login form checks the fields, then calls `POST /api/v1/auth/login` with `{ email, password }`
+   and `credentials: 'include'`. The body holds only `{ accessToken, accessTokenExpiresInSeconds }`;
+   the backend sets the `bynex_refresh_token` cookie.
+2. The access token is kept in memory only (`AuthProvider`). Nothing is written to `sessionStorage`
+   or `localStorage`.
+3. When the page loads, it calls `POST /api/v1/auth/refresh` once, with no body and
+   `credentials: 'include'`. A `401 INVALID_REFRESH_TOKEN` simply means signed out.
+4. A token within 30 seconds of expiry is renewed before a call; a call refused with 401 renews once
+   and retries. All renewals in a tab share one refresh (`shareInFlight`), because the backend swaps
+   the cookie on every refresh.
+5. Sign out calls `POST /api/v1/auth/logout` (204) first, then drops the token. If that call fails,
+   the user stays signed in and is told, so a reload can't quietly sign them back in.
 
-Errors are shown by HTTP status: 401 wrong email or password, 403 account turned off,
-5xx server problem, no response means the server can't be reached.
+The browser never checks token signatures (it can't hold the secret). The backend enforces the
+`ADMIN` authority on every admin call.
+
+Errors branch on the backend's `code` (its ErrorCode enum, listed in `src/api/ErrorCode.ts`), for
+example `INVALID_CREDENTIALS`, `ACCOUNT_NOT_ACTIVE`, `EMAIL_ALREADY_REGISTERED`,
+`JOB_ALREADY_PROVISIONED`, `DEVICE_ALREADY_RELEASED`; no response means the server can't be reached.
+
+**Hosting.** With the website and backend on different domains the backend sets the cookie with
+`SameSite=None; Secure; Partitioned`. Safari can still block it until both share a parent domain.
 
 ## Project layout
 
 ```
 src/
   api/          HTTP client, error types and server-time parsing shared by every API call
-  auth/         Sign-in, session storage, token reading, AuthProvider and useAuth
+  auth/         Sign-in, the in-memory session, token reading, AuthProvider and useAuth
   assets/       Brand logo (colour and white versions)
   components/   UI pieces (login, cards, registration steps, details, handover sheet)
   console/      The signed-in layout (top bar) and its notice strip
@@ -101,10 +114,13 @@ src/
 | `/setup-code` | The handover sheet after a server setup or a new code: print, copy, "I've saved it" before Done. The code travels in navigation state only |
 | `/credit-unions/:id` | Facts strip, devices (search, release pop-up), Edit dialog, More menu (new setup code, deactivate), deactivated bar with Activate |
 
-Admin calls use `authorizedRequest` from `useAuth()`: it adds the Bearer token, renews an expired
-token, retries once after a 401 and signs the user out if renewal fails. The admin API is Part D of the
+Admin calls use `authorizedRequest` from `useAuth()`: it adds the Bearer token, renews a token about
+to expire, retries once after a 401 and signs the user out if renewal fails. The admin API is Part D of the
 Company Backend session log (Cash Client project): `/api/v1/credit-unions`, `/api/v1/provisioning-jobs`
 and `/api/v1/devices`. Backend times are UTC without a zone; `parseServerTime` reads them as UTC.
+
+"Its server" shows the backend's `backendStatus`: whether the credit union's own server got the last
+status command (Up to date) or not (Missed the last change). It is not a live up-or-down check.
 
 ## Code rules
 

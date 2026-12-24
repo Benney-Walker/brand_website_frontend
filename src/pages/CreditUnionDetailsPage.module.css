@@ -68,6 +68,11 @@
   font-weight: 500;
 }
 
+.noticeWarning {
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
 .message {
   display: flex;
   flex-direction: column;
