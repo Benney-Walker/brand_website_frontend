@@ -99,6 +99,9 @@ export function CreditUnionDetailsPage() {
           <p className={styles.meta}>
             {creditUnion.backendBaseUrl}, registered {formatDate(creditUnion.createdAt)}
           </p>
+          <p className={styles.meta}>
+            Password reset website: {creditUnion.passwordResetUrl ?? 'not added yet. Add it with Edit.'}
+          </p>
         </div>
         <div className={styles.headerActions}>
           {!creditUnion.isProvisioned && (

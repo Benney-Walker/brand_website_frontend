@@ -88,6 +88,7 @@ describe('credit union details page', () => {
       unionName: 'Tarkwa Miners Credit Union',
       mainBranchName: 'TARKWA',
       backendBaseUrl: 'https://api.tarkwacu.com',
+      passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
     })
   })
 
@@ -148,6 +149,36 @@ describe('credit union details page', () => {
     expect(await screen.findByText('TARKWA CREDIT UNION activated.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Deactivated' })).not.toBeInTheDocument()
     expect(requestBody(fetchMock, 'PATCH', API_PATHS.status(ID))).toEqual({ status: 'ACTIVE' })
+  })
+
+  it('asks for the reset website when editing a credit union registered before it existed', async () => {
+    const older = makeCreditUnion({ passwordResetUrl: null })
+    const fetchMock = openDetails(older, [
+      {
+        method: 'PUT',
+        path: API_PATHS.creditUnion(ID),
+        status: 200,
+        body: { ...older, passwordResetUrl: 'https://reset.tarkwacu.com/password-reset' },
+      },
+    ])
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/Password reset website: not added yet/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    expect(within(dialog).getByText('Enter the address of its password reset website.')).toBeInTheDocument()
+
+    await user.type(
+      within(dialog).getByLabelText('Password reset website', { exact: false }),
+      'https://reset.tarkwacu.com/password-reset',
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Password reset website: https://reset.tarkwacu.com/password-reset')).toBeInTheDocument()
+    expect(requestBody(fetchMock, 'PUT', API_PATHS.creditUnion(ID))).toMatchObject({
+      passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
+    })
   })
 
   it('tells its server again, with the stored reason, when it missed a deactivation', async () => {

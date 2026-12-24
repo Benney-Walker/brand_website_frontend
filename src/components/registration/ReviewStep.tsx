@@ -12,6 +12,7 @@ export function ReviewStep({ values, onEditSection }: ReviewStepProps) {
       <ReviewSection title="Credit union" onEdit={() => onEditSection('creditUnion')}>
         <ReviewItem label="Name" value={values['creditUnion.unionName'].trim()} />
         <ReviewItem label="Server address" value={values['creditUnion.backendBaseUrl'].trim()} />
+        <ReviewItem label="Password reset website" value={values['creditUnion.passwordResetUrl'].trim()} />
         <ReviewItem
           label="Main branch"
           value={`${values['creditUnion.mainBranchName'].trim()}, in ${values['mainBranch.location'].trim()}`}

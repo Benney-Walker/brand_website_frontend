@@ -11,6 +11,7 @@ export function toRegistrationRequest(values: RegistrationFormValues): CreditUni
       unionName: values['creditUnion.unionName'].trim(),
       mainBranchName: values['creditUnion.mainBranchName'].trim(),
       backendBaseUrl: values['creditUnion.backendBaseUrl'].trim(),
+      passwordResetUrl: values['creditUnion.passwordResetUrl'].trim(),
     },
     administrator: {
       firstName: values['administrator.firstName'].trim(),

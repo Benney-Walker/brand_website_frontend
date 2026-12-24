@@ -3,8 +3,14 @@ import type { RegistrationStep } from './RegistrationStep'
 
 const CREDIT_UNION_STEP: RegistrationStep = {
   title: 'Credit union',
-  description: 'Name, server address and main branch',
-  fields: ['creditUnion.unionName', 'creditUnion.backendBaseUrl', 'creditUnion.mainBranchName', 'mainBranch.location'],
+  description: 'Name, web addresses and main branch',
+  fields: [
+    'creditUnion.unionName',
+    'creditUnion.backendBaseUrl',
+    'creditUnion.passwordResetUrl',
+    'creditUnion.mainBranchName',
+    'mainBranch.location',
+  ],
 }
 const ADMINISTRATOR_STEP: RegistrationStep = {
   title: 'Administrator',
@@ -31,6 +37,7 @@ export const REGISTRATION_STEPS: readonly RegistrationStep[] = [CREDIT_UNION_STE
 export const EMPTY_REGISTRATION_VALUES: RegistrationFormValues = {
   'creditUnion.unionName': '',
   'creditUnion.backendBaseUrl': '',
+  'creditUnion.passwordResetUrl': '',
   'creditUnion.mainBranchName': '',
   'mainBranch.location': '',
   'administrator.firstName': '',

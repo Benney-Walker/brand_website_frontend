@@ -11,6 +11,8 @@ export interface CreditUnion {
   readonly clientName: string
   readonly clientContact: string
   readonly backendBaseUrl: string
+  // Null only for credit unions registered before the backend asked for it, until they're edited.
+  readonly passwordResetUrl: string | null
   readonly status: CreditUnionStatus
   readonly isProvisioned: boolean
   readonly provisionedAt: string | null

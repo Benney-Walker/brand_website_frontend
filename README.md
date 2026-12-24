@@ -41,7 +41,7 @@ environment variables (see the backend README).
 | Variable | Default | Meaning |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080` | The backend's base URL, without a trailing slash. Read at **build** time, so each environment needs its own build |
-| `VITE_ALLOW_INSECURE_BACKEND_URLS` | off | `true` lets a credit union's server address start with `http://` (register and edit forms), for testing against a local server. Matches the backend's `ALLOW_INSECURE_BACKEND_URLS`, which must be on too. Never set it for production |
+| `VITE_ALLOW_INSECURE_BACKEND_URLS` | off | `true` lets a credit union's server address and password reset website start with `http://` (register and edit forms), for testing against a local server. Matches the backend's `ALLOW_INSECURE_BACKEND_URLS`, which must be on too. Never set it for production |
 
 ## How sign-in works
 
@@ -124,6 +124,11 @@ and `/api/v1/devices`. Backend times are UTC without a zone; `parseServerTime` r
 status command (Up to date) or not (Missed the last change). It is not a live up-or-down check.
 While it missed one, an amber strip under the top bar offers "Tell its server again" (Ben's choice C,
 24 Dec): it sends the same status again, with the stored reason for a deactivation.
+
+Each credit union also has a **password reset website** (company backend PR #2): required on the
+register form's first step and in the Edit dialog, sent as `passwordResetUrl`, shown on the details
+page. Same rule as the server address (`https://`, no query or fragment), because the desktop app opens
+it with `?staffId=` for "Forgot password?". Credit unions registered before have none until edited.
 
 ## Code rules
 

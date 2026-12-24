@@ -6,6 +6,7 @@ const FILLED_VALUES = {
   ...EMPTY_REGISTRATION_VALUES,
   'creditUnion.unionName': '  Tarkwa Credit Union ',
   'creditUnion.backendBaseUrl': 'https://api.tarkwacu.com ',
+  'creditUnion.passwordResetUrl': ' https://reset.tarkwacu.com/password-reset',
   'creditUnion.mainBranchName': ' Tarkwa',
   'mainBranch.location': 'Tarkwa, Western Region ',
   'administrator.firstName': ' Ama',
@@ -24,6 +25,7 @@ describe('toRegistrationRequest', () => {
         unionName: 'Tarkwa Credit Union',
         mainBranchName: 'Tarkwa',
         backendBaseUrl: 'https://api.tarkwacu.com',
+        passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
       },
       administrator: {
         firstName: 'Ama',

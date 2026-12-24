@@ -9,6 +9,7 @@ export function makeCreditUnion(overrides: Partial<CreditUnion> = {}): CreditUni
     clientName: 'AMA MENSAH',
     clientContact: '0241234567',
     backendBaseUrl: 'https://api.tarkwacu.com',
+    passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
     status: 'ACTIVE',
     isProvisioned: true,
     provisionedAt: '2026-12-05T09:31:00',

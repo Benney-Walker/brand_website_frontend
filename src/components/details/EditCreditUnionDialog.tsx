@@ -17,7 +17,8 @@ import styles from './DialogContent.module.css'
 const NAME_FIELD: RegistrationField = 'creditUnion.unionName'
 const BRANCH_FIELD: RegistrationField = 'creditUnion.mainBranchName'
 const URL_FIELD: RegistrationField = 'creditUnion.backendBaseUrl'
-const EDITED_FIELDS: readonly RegistrationField[] = [NAME_FIELD, BRANCH_FIELD, URL_FIELD]
+const RESET_URL_FIELD: RegistrationField = 'creditUnion.passwordResetUrl'
+const EDITED_FIELDS: readonly RegistrationField[] = [NAME_FIELD, BRANCH_FIELD, URL_FIELD, RESET_URL_FIELD]
 
 // Edit A ("A dialog"), chosen by Ben on 2026-12-22.
 export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCreditUnionDialogProps) {
@@ -26,6 +27,8 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
     [NAME_FIELD]: creditUnion.name,
     [BRANCH_FIELD]: creditUnion.mainBranchName,
     [URL_FIELD]: creditUnion.backendBaseUrl,
+    // Empty for a credit union registered before the field existed: the backend needs it now.
+    [RESET_URL_FIELD]: creditUnion.passwordResetUrl ?? '',
   })
   const [errors, setErrors] = useState<RegistrationFieldErrors>({})
   const [formMessage, setFormMessage] = useState<string | null>(null)
@@ -44,6 +47,7 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
         unionName: values[NAME_FIELD].trim(),
         mainBranchName: values[BRANCH_FIELD].trim(),
         backendBaseUrl: values[URL_FIELD].trim(),
+        passwordResetUrl: values[RESET_URL_FIELD].trim(),
       })
       onSaved(saved)
     } catch (error) {
@@ -99,8 +103,19 @@ export function EditCreditUnionDialog({ creditUnion, onClose, onSaved }: EditCre
           onChange={updateField}
           autoComplete="off"
         />
+        <TextField
+          field={RESET_URL_FIELD}
+          label="Password reset website"
+          hint="Must start with https://. The desktop app opens it from “Forgot password?”."
+          type="url"
+          inputMode="url"
+          value={values[RESET_URL_FIELD]}
+          error={errors[RESET_URL_FIELD]}
+          onChange={updateField}
+          autoComplete="off"
+        />
         <p className={styles.note}>
-          Phones and computers already set up pick up a new name or server address at their next check, within about 30
+          Phones and computers already set up pick up a new name or web address at their next check, within about 30
           minutes.
         </p>
         <div className={styles.actions}>
