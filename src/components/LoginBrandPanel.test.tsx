@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { LoginBrandPanel } from './LoginBrandPanel'
 
 describe('LoginBrandPanel', () => {
-  it('shows the headline and keeps the console picture away from screen readers', () => {
+  it('shows the headline and the tagline, with no example credit unions', () => {
     render(<LoginBrandPanel />)
 
     expect(screen.getByText('Every credit union, one console.')).toBeInTheDocument()
-    const exampleRow = screen.getByText('ASANKRANGWA CREDIT UNION')
-    expect(exampleRow.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.getByText(/Register credit unions, hand out setup codes/)).toBeInTheDocument()
+    expect(screen.queryByText(/CREDIT UNION$/)).not.toBeInTheDocument()
   })
 })
