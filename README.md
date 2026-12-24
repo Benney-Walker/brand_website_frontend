@@ -97,7 +97,7 @@ src/
   `src/styles/global.css`.
 - Font: Plus Jakarta Sans, self-hosted through `@fontsource-variable`.
 - Page designs chosen by Ben on 22 Dec 2026 (canvas "Staff console page designs"): Login C
-  (brand panel with a console picture), Credit unions C (royal top bar and cards), Setups A
+  (brand panel with the headline; its example list removed 24 Dec), Credit unions C (royal top bar and cards), Setups A
   (a Server setups page), Registration C (steps down the side), After Register A (saved, then
   choose), Setup code C (a handover sheet to print), Details C (facts strip, devices first, More
   menu), Deactivated C (a bar across the page), Edit A (dialog), Release C (pop-up by the button).
