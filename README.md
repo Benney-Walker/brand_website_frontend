@@ -121,6 +121,8 @@ and `/api/v1/devices`. Backend times are UTC without a zone; `parseServerTime` r
 
 "Its server" shows the backend's `backendStatus`: whether the credit union's own server got the last
 status command (Up to date) or not (Missed the last change). It is not a live up-or-down check.
+While it missed one, an amber strip under the top bar offers "Tell its server again" (Ben's choice C,
+24 Dec): it sends the same status again, with the stored reason for a deactivation.
 
 ## Code rules
 

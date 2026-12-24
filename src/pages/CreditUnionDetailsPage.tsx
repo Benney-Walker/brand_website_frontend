@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { ActivateCreditUnionDialog } from '../components/details/ActivateCreditUnionDialog'
 import { DeactivateCreditUnionDialog } from '../components/details/DeactivateCreditUnionDialog'
 import { DeactivatedBar } from '../components/details/DeactivatedBar'
+import { MissedChangeStrip } from '../components/details/MissedChangeStrip'
 import { DevicesSection } from '../components/details/DevicesSection'
 import { EditCreditUnionDialog } from '../components/details/EditCreditUnionDialog'
 import { FactsStrip } from '../components/details/FactsStrip'
@@ -10,12 +11,10 @@ import { MoreMenu } from '../components/details/MoreMenu'
 import type { MoreMenuItem } from '../components/details/MoreMenuItem'
 import { NewSetupCodeDialog } from '../components/details/NewSetupCodeDialog'
 import type { OpenDialog } from '../components/details/OpenDialog'
-import type { PageNotice } from '../components/details/PageNotice'
 import { StatusBadge } from '../components/StatusBadge'
 import type { CreditUnion } from '../creditUnions/CreditUnion'
 import { describeCreditUnionStatus } from '../creditUnions/describeCreditUnionStatus'
 import { formatDate } from '../creditUnions/formatDate'
-import { statusChangeNotice } from '../creditUnions/statusChangeNotice'
 import { useCreditUnion } from '../creditUnions/useCreditUnion'
 import type { Device } from '../devices/Device'
 import { useDevices } from '../devices/useDevices'
@@ -29,20 +28,22 @@ export function CreditUnionDetailsPage() {
   const { creditUnion, isLoading, loadError, isMissing, replaceCreditUnion, reload } = useCreditUnion(creditUnionId)
   const devicesState = useDevices(creditUnionId)
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null)
-  const [notice, setNotice] = useState<PageNotice | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const handleStatusChanged = (updated: CreditUnion) => {
     replaceCreditUnion(updated)
     setOpenDialog(null)
-    setNotice(statusChangeNotice(updated))
+    setNotice(updated.status === 'DEACTIVATED' ? `${updated.name} deactivated.` : `${updated.name} activated.`)
+  }
+
+  const handleStatusResent = (updated: CreditUnion) => {
+    replaceCreditUnion(updated)
+    setNotice('Its server got the change.')
   }
 
   const handleDeviceReleased = (device: Device) => {
     devicesState.replaceDevice(device)
-    setNotice({
-      text: `${device.deviceName} released. Its app shows the setup screen within about 30 minutes, or when it next starts.`,
-      tone: 'success',
-    })
+    setNotice(`${device.deviceName} released. Its app shows the setup screen within about 30 minutes, or when it next starts.`)
   }
 
   if (isLoading) {
@@ -79,6 +80,9 @@ export function CreditUnionDetailsPage() {
   return (
     <div className={styles.page}>
       {isDeactivated && <DeactivatedBar creditUnion={creditUnion} onActivate={() => setOpenDialog('activate')} />}
+      {creditUnion.isProvisioned && creditUnion.backendStatus === 'OFFLINE' && (
+        <MissedChangeStrip creditUnion={creditUnion} onResent={handleStatusResent} />
+      )}
 
       <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
         <Link to={ROUTE_PATHS.creditUnions}>Credit unions</Link>
@@ -111,8 +115,8 @@ export function CreditUnionDetailsPage() {
         </div>
       </header>
 
-      <p className={notice?.tone === 'warning' ? `${styles.notice} ${styles.noticeWarning}` : styles.notice} role="status">
-        {notice?.text}
+      <p className={styles.notice} role="status">
+        {notice}
       </p>
 
       <FactsStrip creditUnion={creditUnion} />
@@ -126,7 +130,7 @@ export function CreditUnionDetailsPage() {
           onSaved={(saved) => {
             replaceCreditUnion(saved)
             setOpenDialog(null)
-            setNotice({ text: 'Changes saved.', tone: 'success' })
+            setNotice('Changes saved.')
           }}
         />
       )}

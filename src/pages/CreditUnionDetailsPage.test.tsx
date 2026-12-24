@@ -150,6 +150,53 @@ describe('credit union details page', () => {
     expect(requestBody(fetchMock, 'PATCH', API_PATHS.status(ID))).toEqual({ status: 'ACTIVE' })
   })
 
+  it('tells its server again, with the stored reason, when it missed a deactivation', async () => {
+    const missed = makeCreditUnion({
+      status: 'DEACTIVATED',
+      backendStatus: 'OFFLINE',
+      deactivatedAt: '2026-12-20T10:30:00',
+      deactivationReason: 'Subscription unpaid',
+    })
+    const fetchMock = openDetails(missed, [
+      { method: 'PATCH', path: API_PATHS.status(ID), status: 200, body: { ...missed, backendStatus: 'ONLINE' } },
+    ])
+    const user = userEvent.setup()
+
+    const strip = await screen.findByRole('region', { name: 'Its server missed a change' })
+    expect(strip).toHaveTextContent('its staff may still be able to sign in there')
+    expect(screen.getByText('Missed the last change')).toBeInTheDocument()
+    await user.click(within(strip).getByRole('button', { name: 'Tell its server again' }))
+
+    expect(await screen.findByText('Its server got the change.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Its server missed a change' })).not.toBeInTheDocument()
+    expect(screen.getByText('Up to date')).toBeInTheDocument()
+    expect(requestBody(fetchMock, 'PATCH', API_PATHS.status(ID))).toEqual({
+      status: 'DEACTIVATED',
+      reason: 'Subscription unpaid',
+    })
+  })
+
+  it('keeps the strip and says so when its server still misses the change', async () => {
+    const missed = makeCreditUnion({ status: 'ACTIVE', backendStatus: 'OFFLINE' })
+    const fetchMock = openDetails(missed, [{ method: 'PATCH', path: API_PATHS.status(ID), status: 200, body: missed }])
+    const user = userEvent.setup()
+
+    const strip = await screen.findByRole('region', { name: 'Its server missed a change' })
+    expect(strip).toHaveTextContent('its apps may still show the suspended screen')
+    await user.click(within(strip).getByRole('button', { name: 'Tell its server again' }))
+
+    expect(await within(strip).findByRole('alert')).toHaveTextContent('Its server still couldn’t be reached. Try again later.')
+    expect(within(strip).getByRole('button', { name: 'Tell its server again' })).toBeEnabled()
+    expect(requestBody(fetchMock, 'PATCH', API_PATHS.status(ID))).toEqual({ status: 'ACTIVE' })
+  })
+
+  it('shows no strip when its server got the last change', async () => {
+    openDetails()
+
+    await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION', level: 1 })
+    expect(screen.queryByRole('region', { name: 'Its server missed a change' })).not.toBeInTheDocument()
+  })
+
   it('offers only the server setup for a credit union that is not set up', async () => {
     openDetails(makeCreditUnion({ isProvisioned: false, status: 'DEACTIVATED', provisionedAt: null, backendStatus: 'OFFLINE' }), [], [])
 
