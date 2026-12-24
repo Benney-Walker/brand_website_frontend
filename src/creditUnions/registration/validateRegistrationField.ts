@@ -1,3 +1,4 @@
+import { ALLOWS_INSECURE_BACKEND_URLS } from '../../config/apiConfig'
 import { normalizePhoneNumber } from './normalizePhoneNumber'
 import type { RegistrationField } from './RegistrationField'
 
@@ -10,6 +11,7 @@ const TEXT_MAX_LENGTH = 255
 const PHONE_PATTERN = /^0\d{9}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HTTPS_PREFIX = 'https://'
+const HTTP_PREFIX = 'http://'
 const GENDERS: ReadonlySet<string> = new Set(['FEMALE', 'MALE'])
 
 export function validateRegistrationField(field: RegistrationField, rawValue: string): string | undefined {
@@ -57,10 +59,20 @@ function validateBackendUrl(value: string): string | undefined {
   if (value.length === 0) {
     return 'Enter the address of the credit union’s server.'
   }
-  if (!value.toLowerCase().startsWith(HTTPS_PREFIX) || !URL.canParse(value)) {
-    return 'Enter a full address starting with https://, for example https://api.tarkwacu.com.'
+  if (!hasAllowedScheme(value) || !URL.canParse(value)) {
+    return ALLOWS_INSECURE_BACKEND_URLS
+      ? 'Enter a full address starting with https:// or http://, for example https://api.tarkwacu.com.'
+      : 'Enter a full address starting with https://, for example https://api.tarkwacu.com.'
   }
   return value.length > URL_MAX_LENGTH ? tooLong('The address', URL_MAX_LENGTH) : undefined
+}
+
+function hasAllowedScheme(value: string): boolean {
+  const lowerCaseValue = value.toLowerCase()
+  if (lowerCaseValue.startsWith(HTTPS_PREFIX)) {
+    return true
+  }
+  return ALLOWS_INSECURE_BACKEND_URLS && lowerCaseValue.startsWith(HTTP_PREFIX)
 }
 
 function validateDateOfBirth(value: string): string | undefined {

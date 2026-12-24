@@ -8,3 +8,7 @@ export const API_BASE_URL: string = (import.meta.env.VITE_API_BASE_URL ?? DEFAUL
 )
 
 export const API_V1_PATH = '/api/v1'
+
+// Matches the backend's ALLOW_INSECURE_BACKEND_URLS: lets a credit union's server address start
+// with http:// when registering a local server for testing. Off unless set to exactly "true".
+export const ALLOWS_INSECURE_BACKEND_URLS: boolean = import.meta.env.VITE_ALLOW_INSECURE_BACKEND_URLS === 'true'

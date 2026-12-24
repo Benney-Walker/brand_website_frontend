@@ -41,6 +41,7 @@ environment variables (see the backend README).
 | Variable | Default | Meaning |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080` | The backend's base URL, without a trailing slash. Read at **build** time, so each environment needs its own build |
+| `VITE_ALLOW_INSECURE_BACKEND_URLS` | off | `true` lets a credit union's server address start with `http://` (register and edit forms), for testing against a local server. Matches the backend's `ALLOW_INSECURE_BACKEND_URLS`, which must be on too. Never set it for production |
 
 ## How sign-in works
 
