@@ -13,6 +13,17 @@ describe('mapRegistrationError', () => {
     expect(firstStepWithError(REGISTRATION_STEPS, failure.fieldErrors)).toBe(CREDIT_UNION_STEP_INDEX)
   })
 
+  it('puts a refused reset address on the password reset website field', () => {
+    const failure = mapRegistrationError(
+      new ApiError(400, {
+        code: 'INVALID_PASSWORD_RESET_URL',
+        message: 'Password reset website address is not valid: it must start with https://',
+      }),
+    )
+
+    expect(failure.fieldErrors).toEqual({ 'creditUnion.passwordResetUrl': REGISTRATION_MESSAGES.resetUrlInvalid })
+  })
+
   it('puts a taken email on the administrator’s email field', () => {
     const failure = mapRegistrationError(
       new ApiError(409, { code: 'EMAIL_ALREADY_REGISTERED', message: 'An account with email ama@example.com already exists' }),

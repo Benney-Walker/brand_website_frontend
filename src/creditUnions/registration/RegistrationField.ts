@@ -2,6 +2,7 @@
 export type RegistrationField =
   | 'creditUnion.unionName'
   | 'creditUnion.backendBaseUrl'
+  | 'creditUnion.passwordResetUrl'
   | 'creditUnion.mainBranchName'
   | 'mainBranch.location'
   | 'administrator.firstName'

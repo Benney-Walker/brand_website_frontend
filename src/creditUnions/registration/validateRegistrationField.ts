@@ -1,6 +1,7 @@
 import { ALLOWS_INSECURE_BACKEND_URLS } from '../../config/apiConfig'
 import { normalizePhoneNumber } from './normalizePhoneNumber'
 import type { RegistrationField } from './RegistrationField'
+import type { WebAddressRules } from './WebAddressRules'
 
 // Limits and patterns mirror the backend's DTO rules, so mistakes are caught before a call that
 // waits on the credit union's own server.
@@ -13,6 +14,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HTTPS_PREFIX = 'https://'
 const HTTP_PREFIX = 'http://'
 const GENDERS: ReadonlySet<string> = new Set(['FEMALE', 'MALE'])
+const SERVER_ADDRESS_RULES: WebAddressRules = {
+  missingMessage: 'Enter the address of the credit union’s server.',
+  example: 'https://api.tarkwacu.com',
+  label: 'The address',
+}
+const RESET_ADDRESS_RULES: WebAddressRules = {
+  missingMessage: 'Enter the address of its password reset website.',
+  example: 'https://reset.tarkwacu.com/password-reset',
+  label: 'The address',
+}
 
 export function validateRegistrationField(field: RegistrationField, rawValue: string): string | undefined {
   const value = rawValue.trim()
@@ -20,7 +31,9 @@ export function validateRegistrationField(field: RegistrationField, rawValue: st
     case 'creditUnion.unionName':
       return requiredWithMax(value, NAME_MAX_LENGTH, 'Enter the credit union’s name.', 'Name')
     case 'creditUnion.backendBaseUrl':
-      return validateBackendUrl(value)
+      return validateWebAddress(value, SERVER_ADDRESS_RULES)
+    case 'creditUnion.passwordResetUrl':
+      return validateWebAddress(value, RESET_ADDRESS_RULES)
     case 'creditUnion.mainBranchName':
       return requiredWithMax(value, NAME_MAX_LENGTH, 'Enter the main branch’s name.', 'Branch name')
     case 'mainBranch.location':
@@ -55,16 +68,25 @@ function tooLong(label: string, maxLength: number): string {
   return `${label} must be at most ${maxLength} characters.`
 }
 
-function validateBackendUrl(value: string): string | undefined {
+// The same rule the backend applies to both addresses: https:// (http:// only when allowed for
+// local testing), a host, and no sign-in details, query or fragment. The desktop app adds
+// ?staffId= to the reset address itself.
+function validateWebAddress(value: string, rules: WebAddressRules): string | undefined {
   if (value.length === 0) {
-    return 'Enter the address of the credit union’s server.'
+    return rules.missingMessage
   }
   if (!hasAllowedScheme(value) || !URL.canParse(value)) {
-    return ALLOWS_INSECURE_BACKEND_URLS
-      ? 'Enter a full address starting with https:// or http://, for example https://api.tarkwacu.com.'
-      : 'Enter a full address starting with https://, for example https://api.tarkwacu.com.'
+    const schemes = ALLOWS_INSECURE_BACKEND_URLS ? 'https:// or http://' : 'https://'
+    return `Enter a full address starting with ${schemes}, for example ${rules.example}.`
   }
-  return value.length > URL_MAX_LENGTH ? tooLong('The address', URL_MAX_LENGTH) : undefined
+  if (hasExtras(new URL(value))) {
+    return 'Leave out anything after ? or #, and any user name or password.'
+  }
+  return value.length > URL_MAX_LENGTH ? tooLong(rules.label, URL_MAX_LENGTH) : undefined
+}
+
+function hasExtras(url: URL): boolean {
+  return url.search.length > 0 || url.hash.length > 0 || url.username.length > 0 || url.password.length > 0
 }
 
 function hasAllowedScheme(value: string): boolean {

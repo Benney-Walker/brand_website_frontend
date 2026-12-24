@@ -24,6 +24,17 @@ export function CreditUnionStep({ values, errors, onChange }: RegistrationStepFi
         inputMode="url"
         autoComplete="off"
       />
+      <TextField
+        field="creditUnion.passwordResetUrl"
+        label="Password reset website"
+        hint="Where its staff reset a forgotten password. The desktop app opens it from “Forgot password?”."
+        value={values['creditUnion.passwordResetUrl']}
+        error={errors['creditUnion.passwordResetUrl']}
+        onChange={onChange}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+      />
       <div className={styles.columns}>
         <TextField
           field="creditUnion.mainBranchName"

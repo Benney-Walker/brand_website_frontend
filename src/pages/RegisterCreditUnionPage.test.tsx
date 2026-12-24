@@ -15,6 +15,10 @@ const SAVED_JOB = makeProvisioningJob({ id: 'job-tarkwa', creditUnionId: 'cu-tar
 async function fillCreditUnionStep(user: UserEvent) {
   await user.type(await screen.findByLabelText('Name'), 'Tarkwa Credit Union')
   await user.type(screen.getByLabelText('Server address', { exact: false }), 'https://api.tarkwacu.com')
+  await user.type(
+    screen.getByLabelText('Password reset website', { exact: false }),
+    'https://reset.tarkwacu.com/password-reset',
+  )
   await user.type(screen.getByLabelText('Main branch name'), 'Tarkwa')
   await user.type(screen.getByLabelText('Main branch location', { exact: false }), 'Tarkwa, Western Region')
   await user.click(screen.getByRole('button', { name: 'Next: Administrator' }))
@@ -82,7 +86,12 @@ describe('register credit union', () => {
     expect(await screen.findByRole('heading', { name: 'TARKWA CREDIT UNION is saved' })).toHaveFocus()
     expect(screen.getByRole('link', { name: 'Do it later' })).toHaveAttribute('href', '/server-setups')
     expect(requestBody(fetchMock, 'POST', API_PATHS.provisioningJobs)).toEqual({
-      creditUnion: { unionName: 'Tarkwa Credit Union', mainBranchName: 'Tarkwa', backendBaseUrl: 'https://api.tarkwacu.com' },
+      creditUnion: {
+        unionName: 'Tarkwa Credit Union',
+        mainBranchName: 'Tarkwa',
+        backendBaseUrl: 'https://api.tarkwacu.com',
+        passwordResetUrl: 'https://reset.tarkwacu.com/password-reset',
+      },
       administrator: {
         firstName: 'Ama',
         middleName: 'Serwaa',

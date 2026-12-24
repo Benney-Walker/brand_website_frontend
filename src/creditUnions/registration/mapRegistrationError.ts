@@ -14,6 +14,7 @@ export const REGISTRATION_MESSAGES = {
   nameTaken: 'Another credit union already has this name.',
   urlTaken: 'Another credit union already uses this server address. Each credit union needs its own.',
   urlInvalid: 'Enter a full address starting with https://.',
+  resetUrlInvalid: 'Enter the full address of its password reset website, starting with https://, with nothing after ? or #.',
   emailTaken: 'An account already uses this email. Enter a different one.',
   conflict: 'Another credit union already uses some of these details.',
   forbidden: 'Your account doesn’t have staff access.',
@@ -31,6 +32,7 @@ const FIELD_ERRORS_BY_CODE: Readonly<Record<string, RegistrationFieldErrors>> = 
   CREDIT_UNION_NAME_TAKEN: { 'creditUnion.unionName': REGISTRATION_MESSAGES.nameTaken },
   BACKEND_URL_TAKEN: { 'creditUnion.backendBaseUrl': REGISTRATION_MESSAGES.urlTaken },
   INVALID_BACKEND_URL: { 'creditUnion.backendBaseUrl': REGISTRATION_MESSAGES.urlInvalid },
+  INVALID_PASSWORD_RESET_URL: { 'creditUnion.passwordResetUrl': REGISTRATION_MESSAGES.resetUrlInvalid },
   EMAIL_ALREADY_REGISTERED: { 'administrator.email': REGISTRATION_MESSAGES.emailTaken },
 }
 
