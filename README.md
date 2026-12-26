@@ -70,6 +70,10 @@ example `INVALID_CREDENTIALS`, `ACCOUNT_NOT_ACTIVE`, `EMAIL_ALREADY_REGISTERED`,
 **Hosting.** With the website and backend on different domains the backend sets the cookie with
 `SameSite=None; Secure; Partitioned`. Safari can still block it until both share a parent domain.
 
+**Vercel.** `vercel.json` rewrites every path to `index.html`, so reloading or opening a deep link
+such as `/credit-unions/<id>` loads the app and React Router shows the page instead of a 404. Files
+that exist (the built JS, CSS and images) are still served first, as Vercel checks them before rewrites.
+
 ## Project layout
 
 ```
